@@ -108,6 +108,14 @@ function availTasks(k){const out=[],L=k=="vero"?"V":"D";
  Object.values(S.cm).filter(m=>!m.del&&m.steps).forEach(m=>{if(m.proj&&!UNLOCKS[m.proj].cond())return;cmTasks(m).forEach(t=>out.push(t))});
  return out.filter(t=>(t[2]=="A"||t[2]==L)&&!(t[4]=="dinero"&&moneyLocked(k)))}
 const pendingFor=k=>availTasks(k).filter(t=>!S.tasks[t[0]]);
+/* Misiones activas del perfil: cada misión cuenta una vez (no cada paso).
+   g="camp": las de la pestaña Misiones · g="fam": las de la empresa de papá (se muestran aparte).
+   Las de dinero no cuentan mientras estén bloqueadas por el sueldo. */
+function activeMissions(k){const L=k=="vero"?"V":"D",lk=moneyLocked(k),out=[];
+ QUESTS.forEach(q=>{if(q.id=="caracas"||q.id==k)q.tasks.map(tkO).filter(Boolean).forEach(t=>{if((t[2]=="A"||t[2]==L)&&!S.tasks[t[0]]&&!(t[4]=="dinero"&&lk))out.push({t:t[1],g:"camp"})})});
+ Object.values(S.cm).filter(m=>!m.del&&m.steps&&(m.owner==k||m.owner=="A")).sort((a,b)=>(a.c||0)-(b.c||0)).forEach(m=>{
+  if(m.proj&&!UNLOCKS[m.proj].cond())return;if(m.res=="dinero"&&lk)return;if(cmTasks(m).every(t=>S.tasks[t[0]]))return;out.push({t:m.title,g:m.proj?"fam":"camp"})});
+ return out}
 function weekKey(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return x.getTime()}
 function streakWeeks(){const ws=new Set(allTasks().filter(t=>S.tasks[t[0]]&&S.tt[t[0]]).map(t=>weekKey(S.tt[t[0]])));
  const prev=w=>{const d=new Date(w);d.setDate(d.getDate()-7);return weekKey(d)};let w=weekKey(Date.now()),c=0;if(!ws.has(w))w=prev(w);while(ws.has(w)){c++;w=prev(w)}return c}
@@ -117,13 +125,14 @@ function streakWeeks(){const ws=new Set(allTasks().filter(t=>S.tasks[t[0]]&&S.tt
    La etapa mostrada sale del nivel del personaje activo (lvl), sin tocar el sistema de niveles. `hot` son las zonas clicables de cada computadora (viewBox 176x150). */
 const OFFICES=[{min:1,name:"Oficina inicial",img:"img/oficina.png",hot:{vero:"55.0,56.5 45.0,61.5 45.0,55.0 55.0,50.0",diego:"121.0,56.5 131.0,61.5 131.0,55.0 121.0,50.0"}}];
 function officeFor(k){const l=lvl(S.p[k]);let o=OFFICES[0];OFFICES.forEach(x=>{if(l>=x.min)o=x});return o}
-function profileHud(k){const p=S.p[k],act=pendingFor(k),pct=Math.min(100,p.monthXP/p.quota*100),into=p.xp%250;
+function profileHud(k){const p=S.p[k],am=activeMissions(k),act=am.filter(x=>x.g=="camp"),fam=am.filter(x=>x.g=="fam"),pct=Math.min(100,p.monthXP/p.quota*100),into=p.xp%250;
  return `<div class="card of-prof"><div class="kick2">👤 PERFIL</div>
  <div class="pbig">${avatar(k)}<div><h2>${NM[k].toUpperCase()}</h2>${hearts(p)}</div></div>
  <div class="of-lv"><span class="lvb">NV ${lvl(p)}</span><div class="of-lvbar"><div class="bar"><i style="width:${into/2.5}%"></i></div><div class="sm mut">${into}/250 XP al Nivel ${lvl(p)+1}</div></div></div>
  <div class="sec">⭐ XP del mes</div><div class="bar g"><i style="width:${pct}%"></i></div><div class="sm mut">${p.monthXP}/${p.quota} XP</div>
  <div class="sec">Recursos</div><div class="rgrid">${Object.entries(RES).map(([r,l])=>`<div class="rt" title="${esc(l)}"><i>${l.split(" ")[0]}</i><b>${r=="dinero"?"$"+p.res[r]:p.res[r]}</b></div>`).join("")}</div>
- <div class="sec">⚔️ Misiones activas · ${act.length}</div>${act.slice(0,3).map(t=>`<div class="sm ml">▸ ${esc(t[1])}</div>`).join("")||'<div class="sm mut">Sin misiones pendientes.</div>'}</div>`}
+ <div class="sec">⚔️ Misiones activas · ${act.length}</div>${act.slice(0,3).map(x=>`<div class="sm ml">▸ ${esc(x.t)}</div>`).join("")||'<div class="sm mut">Sin misiones pendientes.</div>'}${act.length>3?`<div class="sm mut">y ${act.length-3} más en Misiones</div>`:""}
+ ${fam.length?`<div class="sm mut" style="margin-top:6px">🚛 Empresa de papá: ${fam.length} misi${fam.length==1?"ón":"ones"} activa${fam.length==1?"":"s"}</div>`:""}</div>`}
 function dateHud(){const d=new Date();return `<div class="card of-date" aria-live="polite"><div class="hdm" id="hdMes">${MESES[d.getMonth()]} ${d.getFullYear()}</div><div class="hdd" id="hdDia">DÍA ${d.getDate()}</div><i class="hdw" id="hdDow">${DIAS[d.getDay()]}</i></div>`}
 function hotTip(e,c){const t=document.getElementById("hotTip");if(!t||c!==me())return;t.textContent="💻 Trabajo de "+NM[c];t.style.display="block";t.style.left=(e.clientX+16)+"px";t.style.top=(e.clientY-36)+"px"}
 function hotOff(){const t=document.getElementById("hotTip");if(t)t.style.display="none"}
