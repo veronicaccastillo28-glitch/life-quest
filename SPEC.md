@@ -156,8 +156,8 @@ Lista de lo que hay que modificar en `Life Quest.html` para llegar a la v1.
 - [x] Confirmación e historial de cambios manuales en Ajustes (sección 4).
 - [x] Pestaña ✅ Hábitos con la carta semanal (sección 6).
 - [x] Canción de la semana con reproductor y botón de Spotify (sección 6).
-- [ ] Reto semanal para recuperar vidas (sección 7).
-- [ ] Ruleta con burbuja 🎁 arrastrable y congeladores de corazón (sección 7).
+- [x] Reto semanal para recuperar vidas (sección 7).
+- [x] Ruleta con burbuja 🎁 arrastrable y congeladores de corazón (sección 7).
 - [ ] Botón y pantallas del tutorial (sección 8).
 - [ ] Publicación en GitHub Pages como `index.html` (sección 9).
 
@@ -418,19 +418,19 @@ Como al llegar a 0 vidas se vuelve al nivel 1, perder todo también devuelve la 
 - [x] Diego no ve "Lo que hice bien" ni "Qué puedo mejorar" de Vero, pero sí su checklist y su canción.
 - [x] Si se pasa el plazo sin enviar la carta, todos los hábitos cuentan como ❌.
 - [x] Al llegar a 0 vidas el jugador vuelve al nivel 1 con 0 XP y 3 vidas.
-- [ ] Con un congelador guardado, cerrar la semana sin cumplir un hábito no resta vida y gasta un congelador.
-- [ ] La ruleta solo se puede girar una vez cada 48 horas y no se puede girar con 3 congeladores guardados.
-- [ ] La probabilidad del congelador es 5% + 2% por nivel, con tope de 85%.
-- [ ] Cada congelador muestra los días que le quedan y desaparece 21 días después de recibirlo.
-- [ ] Si hay varios congeladores, se gasta primero el que vence antes.
-- [ ] Con menos de 3 vidas se puede activar un reto semanal. Completarlo en 7 días da +1 vida, sin pasar de 3.
-- [ ] El reto lo elige la app a partir de un hábito marcado ❌ o 🟡 en la última carta, y se puede cambiar una vez.
-- [ ] El reto solo se completa cuando la pareja lo confirma.
+- [x] Con un congelador guardado, cerrar la semana sin cumplir un hábito no resta vida y gasta un congelador.
+- [x] La ruleta solo se puede girar una vez cada 48 horas y no se puede girar con 3 congeladores guardados.
+- [x] La probabilidad del congelador es 5% + 2% por nivel, con tope de 85%.
+- [x] Cada congelador muestra los días que le quedan y desaparece 21 días después de recibirlo.
+- [x] Si hay varios congeladores, se gasta primero el que vence antes.
+- [x] Con menos de 3 vidas se puede activar un reto semanal. Completarlo en 7 días da +1 vida, sin pasar de 3.
+- [x] El reto lo elige la app a partir de un hábito marcado ❌ o 🟡 en la última carta, y se puede cambiar una vez.
+- [x] El reto solo se completa cuando la pareja lo confirma.
 - [x] No completar la cuota mensual no quita vidas.
 - [x] Cambiar XP o vidas en Ajustes pide confirmación y aparece en el historial para los dos.
 - [x] El castigo acordado solo aparece al llegar a 0 vidas.
 - [x] La tarjeta de la canción muestra el reproductor de Spotify y el botón "Escuchar en Spotify".
-- [ ] La burbuja 🎁 se arrastra con el dedo y el ratón, y mantiene su posición al recargar.
+- [x] La burbuja 🎁 se arrastra con el dedo y el ratón, y mantiene su posición al recargar.
 - [x] Diego no puede llenar la carta de Vero.
 - [x] Los hábitos de "Ambos" salen en las dos cartas y cada uno responde por sí mismo.
 - [ ] Una carta enviada desde el móvil de Vero se ve en el de Diego tras sincronizar.

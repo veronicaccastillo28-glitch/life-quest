@@ -15,6 +15,7 @@
 <div class="hact"><button class="b" onclick="saveSend()">💾 Guardar</button><button class="b s" id="sync" onclick="toggleSync()" aria-haspopup="true">☁️ Sincronización ▾</button><div class="chars" id="chars" role="group" aria-label="Cambiar de personaje"></div></div></div>
 <nav id="nav"></nav><div id="syp" class="card"></div></header>
 <main id="app"></main><div id="mm" onclick="if(event.target===this)closeMission()"><div class="mbox" role="dialog" aria-modal="true" aria-label="Nueva misión"></div></div><div id="pc" onclick="if(event.target===this)closePC()"><div class="pcm" role="dialog" aria-modal="true" aria-label="Computadora de trabajo"><div class="pccam"></div><div class="pcsc"><div class="pcbar"><div class="pctabs" id="pctabs"></div><button class="pcx" id="pcx" onclick="closePC()" aria-label="Cerrar">✕</button></div><div class="pcurl" id="pcurl"></div><div class="pcbody" id="pcbody"></div></div><div class="pcled"></div></div><div class="pcneck"></div><div class="pcbase"></div></div><div id="toast"></div>
+<button id="gift" type="button" hidden title="Ruleta del regalo (puedes arrastrarla)"><span class="gift-i" aria-hidden="true">🎁</span><span id="giftT" class="gift-t"></span></button>
 
 <script src="data.js"></script>
 <script src="app.js"></script>

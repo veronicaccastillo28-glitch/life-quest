@@ -6,11 +6,11 @@ document.documentElement.style.setProperty("--scene","url('"+BG+"')");
 /* ================= ESTADO ================= */
 /* v2: versión nueva que empieza de cero. No lee los datos guardados por la versión anterior (lifequest.v1). */
 const KEY="lifequest.v2";
-const newP=()=>({hearts:3,xp:0,monthXP:0,quota:150,missed:0,res:{dinero:0,tiempo:0,conocimientos:0,habilidades:0,contactos:0,experiencia:0},fund:0,side:{phone:0,upg:0},salaryFrom:"",salary:0});
+const newP=()=>({hearts:3,xp:0,monthXP:0,quota:150,missed:0,res:{dinero:0,tiempo:0,conocimientos:0,habilidades:0,contactos:0,experiencia:0},fund:0,side:{phone:0,upg:0},salaryFrom:"",salary:0,spinAt:0,fz:[]});
 let S=load(),tab="dash";
 function ym(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){s.tt=s.tt||{};s.cm=s.cm||{};s.ov=s.ov||{};s.sg=s.sg||{};s.tl=s.tl||{};s.pt=s.pt||{};s.punt=s.punt||0;s.hg=s.hg||{};s.hgs=s.hgs||Date.now();s.lg=s.lg||{};s.hb=s.hb||{};s.cd=s.cd||{};return s}}catch(e){}
- return{role:null,p:{vero:newP(),diego:newP()},tasks:{},cm:{},ov:{},sg:{},tl:{},tt:{},pt:{},punt:0,hg:{},lg:{},hb:{},cd:{},hgs:Date.now(),month:ym(),punish:{vero:"Cena preparada por quien falló + 1 semana de tareas del hogar.",diego:"Cena preparada por quien falló + 1 semana de tareas del hogar."},updated:0}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){s.tt=s.tt||{};s.cm=s.cm||{};s.ov=s.ov||{};s.sg=s.sg||{};s.tl=s.tl||{};s.pt=s.pt||{};s.punt=s.punt||0;s.hg=s.hg||{};s.hgs=s.hgs||Date.now();s.lg=s.lg||{};s.hb=s.hb||{};s.cd=s.cd||{};s.rt=s.rt||{};return s}}catch(e){}
+ return{role:null,p:{vero:newP(),diego:newP()},tasks:{},cm:{},ov:{},sg:{},tl:{},tt:{},pt:{},punt:0,hg:{},lg:{},hb:{},cd:{},rt:{},hgs:Date.now(),month:ym(),punish:{vero:"Cena preparada por quien falló + 1 semana de tareas del hogar.",diego:"Cena preparada por quien falló + 1 semana de tareas del hogar."},updated:0}}
 function save(keys){const t=Date.now();S.updated=t;for(const k of(keys||(S.role?[S.role]:[])))S.pt[k]=t;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(dbu()){clearTimeout(syT);syT=setTimeout(()=>syncNow(),1500)}}
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -87,7 +87,7 @@ function lockCard(id,extra){const u=UNLOCKS[id],open=u.cond(),pr=Math.round(u.pr
 function cover(img,title,sub,big,kick){return `<div class="hero2${big?" big":""}"><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:""}${kick?`<div class="kick">${kick}</div>`:""}</div>`}
 function taskRow(t,ro){const on=S.tasks[t[0]];const lock=ro||(t[2]=="V"&&me()!="vero")||(t[2]=="D"&&me()!="diego");const o=t[2]=="A"?"Ambos":t[2]=="V"?"Vero":"Diego";
  return `<label class="task ${on?"done":""}"><input type="checkbox" ${on?"checked":""} ${lock?`disabled title="${ro?"Bloqueada hasta tu mes de salario":"Misión de otra persona"}"`:""} onchange="toggle('${t[0]}',${t[3]},'${t[4]}')"><span>${t[1]} <span class="tag">${o}</span><span class="tag">+${t[3]} XP</span></span></label>`}
-function hearts(p){return `<span class="hearts" aria-label="${p.hearts} vidas">${"♥".repeat(p.hearts)}<span class="x">${"♥".repeat(3-p.hearts)}</span></span>`}
+function hearts(p){const f=fzLive(p).length;return `<span class="hearts" aria-label="${p.hearts} vidas">${"♥".repeat(p.hearts)}<span class="x">${"♥".repeat(3-p.hearts)}</span></span>${f?` <span class="fzc" title="${f} congelador${f>1?"es":""} de corazón">❄️${f}</span>`:""}`}
 /* ================= PERSONAJES (pixel art) ================= */
 const NM={vero:"Vero",diego:"Diego"};
 const SPR={
@@ -129,7 +129,7 @@ function hotTip(e,c){const t=document.getElementById("hotTip");if(!t||c!==me())r
 function hotOff(){const t=document.getElementById("hotTip");if(t)t.style.display="none"}
 function vDash(){const k=me()||"vero",o=officeFor(k);
  const hs=["vero","diego"].map(c=>c==k?`<polygon class="hs own" points="${o.hot[c]}" tabindex="0" role="button" aria-label="Abrir la computadora de ${NM[c]}" onclick="openPC('${c}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPC('${c}')}" onmousemove="hotTip(event,'${c}')" onmouseleave="hotOff()" onblur="hotOff()"/>`:`<polygon class="hs" points="${o.hot[c]}"/>`).join("");
- return `<div class="of"><div class="of-l">${profileHud(k)}${songFor(k)?songCard(songFor(k)):""}${cdPanel(k)}${hgPanel(k)}</div><div class="of-stage" data-office="${OFFICES.indexOf(o)}">${dateHud()}<div class="of-tag"><b>🏢 ${esc(o.name).toUpperCase()}</b><span class="sm mut">Crecerá al subir de nivel</span></div><div class="of-scene"><img class="of-img" src="${o.img}" alt="Oficina de Vero y Diego trabajando juntos"><svg class="of-hot" viewBox="0 0 176 150">${hs}</svg>${hgScene(k,HG_OFF)}</div><div class="cta"><button class="b" onclick="tab='camp';render()">¡A por mis misiones!</button></div><div id="hotTip"></div></div></div>`}
+ return `<div class="of"><div class="of-l">${profileHud(k)}${songFor(k)?songCard(songFor(k)):""}${cdPanel(k)}${rtPanel(k)}${hgPanel(k)}</div><div class="of-stage" data-office="${OFFICES.indexOf(o)}">${dateHud()}<div class="of-tag"><b>🏢 ${esc(o.name).toUpperCase()}</b><span class="sm mut">Crecerá al subir de nivel</span></div><div class="of-scene"><img class="of-img" src="${o.img}" alt="Oficina de Vero y Diego trabajando juntos"><svg class="of-hot" viewBox="0 0 176 150">${hs}</svg>${hgScene(k,HG_OFF)}</div><div class="cta"><button class="b" onclick="tab='camp';render()">¡A por mis misiones!</button></div><div id="hotTip"></div></div></div>`}
 /* ventana de computadora: Current Quest / Next Milestone */
 let pcK=null,pcT=0;
 /* Tarjeta "Current Level": nivel del personaje (sube cada 250 XP). */
@@ -312,7 +312,7 @@ function saveCfg(){const k=me();if(!k)return;const old=cfgNow(k),nw={};
  if(p.hearts<=0)wipeOut(k);
  save([k]);render();toast("Ajustes guardados ✔")}
 function exportJ(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));a.download="state.json";a.click()}
-function importJ(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const s=JSON.parse(t);if(!s.p)throw 0;const r=S.role;S=s;S.role=r;S.tt={};S.pt={};S.cm=S.cm||{};S.ov=S.ov||{};S.sg=S.sg||{};S.tl=S.tl||{};S.lg=S.lg||{};S.hb=S.hb||{};S.cd=S.cd||{};seedProj();const n=Date.now();for(const id in(s.tasks||{}))S.tt[id]=n;S.punt=n;save(["vero","diego"]);render()}catch(e){alert("El archivo no es un estado válido de Life Quest.")}})}
+function importJ(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const s=JSON.parse(t);if(!s.p)throw 0;const r=S.role;S=s;S.role=r;S.tt={};S.pt={};S.cm=S.cm||{};S.ov=S.ov||{};S.sg=S.sg||{};S.tl=S.tl||{};S.lg=S.lg||{};S.hb=S.hb||{};S.cd=S.cd||{};S.rt=S.rt||{};seedProj();const n=Date.now();for(const id in(s.tasks||{}))S.tt[id]=n;S.punt=n;save(["vero","diego"]);render()}catch(e){alert("El archivo no es un estado válido de Life Quest.")}})}
 
 /* ===== Sugerencias entre Vero y Diego =====
    Solicitada -> En revisión / equivalencia -> Aprobada (se convierten en misiones normales de S.cm) */
@@ -423,8 +423,6 @@ const hbForWeek=(k,w)=>{const end=hgDay(w,7);return hbLive().filter(h=>(h.owner=
 const cdPending=k=>{const w=openWeek();return w!=null&&!cardOf(w,k)&&hbForWeek(k,w).length>0};
 const ansXP=(a,xp)=>a=="yes"?xp:a=="half"?Math.ceil(xp/2):0;
 const losesLife=ans=>{const v=Object.values(ans);return v.includes("no")||v.filter(x=>x=="half").length>=3};
-/* Castigo semanal: quita 1 vida. (En la fase 4 aquí se gastará primero un congelador de corazón.) */
-function weeklyPenalty(k){loseLife(k);return{lifeLost:true,freezeUsed:false}}
 /* Guarda la carta, suma XP y recursos, y aplica la pérdida de vida si corresponde. */
 function applyCard(k,w,answers,extra){const hs=hbForWeek(k,w),p=S.p[k],ans={};let xp=0;
  hs.forEach(h=>{const a=ANS[answers[h.id]]?answers[h.id]:"no";ans[h.id]=a;xp+=ansXP(a,h.xp);if(a!="no"&&p.res[h.res]!=null)p.res[h.res]++});
@@ -432,7 +430,8 @@ function applyCard(k,w,answers,extra){const hs=hbForWeek(k,w),p=S.p[k],ans={};le
  const t=Date.now(),c={id:cdId(w,k),w:wkId(w),k,answers:ans,xp,lifeLost:false,freezeUsed:false,good:"",improve:"",sent:t,t};
  for(const f in extra||{})if(extra[f]!=null)c[f]=extra[f];
  S.cd[c.id]=c;
- if(losesLife(ans))Object.assign(c,weeklyPenalty(k));
+ /* Para cartas no enviadas, el congelador cuenta si estaba vigente al cerrar el plazo (lunes 23:59). */
+ if(losesLife(ans))Object.assign(c,weeklyPenalty(k,extra&&extra.missed?hgDay(w,8):t));
  return c}
 /* Racha: semanas seguidas con ✅ en ese hábito, contando desde la última carta. */
 function hbStreak(h,k){const cs=Object.values(S.cd).filter(c=>c.k==k).sort((a,b)=>a.w<b.w?1:-1);let n=0,prev=null;
@@ -444,7 +443,7 @@ function closeWeeks(k){if(!k)return 0;const hs=hbLive().filter(h=>h.owner==k||h.
  if(n)save([k]);return n}
 let syncedOnce=false;
 /* Con sala conectada, espera a la primera sincronización para no marcar como no enviada una carta mandada desde otro dispositivo. */
-function runWeeks(){const k=me();if(!k||(dbu()&&!syncedOnce))return;const n=closeWeeks(k);
+function runWeeks(){const k=me();if(!k||(dbu()&&!syncedOnce))return;if(rtTick(k))render();const n=closeWeeks(k);
  if(n){render();toast("⌛ "+(n>1?n+" cartas no se enviaron":"La carta no se envió")+" a tiempo: los hábitos contaron como ❌.",1)}}
 setInterval(runWeeks,60000);
 
@@ -473,10 +472,11 @@ function cdSend(){const k=me(),w=openWeek();if(!k||w==null){toast("La carta ya n
  if(miss.length){toast("Responde todos los hábitos. Falta: "+miss[0].name,1);return}
  const su=d.su.trim();if(su&&!spOK(su)){toast("El enlace de la canción debe empezar por https://open.spotify.com/",1);return}
  const ans={};hs.forEach(h=>ans[h.id]=d.answers[h.id]);
- if(!confirm("¿Enviar la carta? Después no se puede corregir."+(losesLife(ans)?"\n\nCon estas respuestas pierdes 1 vida.":"")))return;
+ const lose=losesLife(ans)?(fzLive(S.p[k]).length?"\n\nCon estas respuestas perderías 1 vida, pero se gastará un congelador ❄️ y la conservas.":"\n\nCon estas respuestas pierdes 1 vida."):"";
+ if(!confirm("¿Enviar la carta? Después no se puede corregir."+lose))return;
  const c=applyCard(k,w,ans,{good:d.good.trim(),improve:d.improve.trim(),song:su?{url:su,title:d.st.trim(),why:d.sw.trim()}:null});
  try{localStorage.removeItem(DRK(k))}catch(e){}DR=null;save([k]);render();
- toast("✉️ Carta enviada · +"+c.xp+" XP"+(c.lifeLost?" · −1 ❤️":""))}
+ toast("✉️ Carta enviada · +"+c.xp+" XP"+(c.lifeLost?" · −1 ❤️":"")+(c.freezeUsed?" · ❄️ congelador usado":""))}
 
 /* ----- Crear, editar y archivar hábitos ----- */
 let hbEdit=null;
@@ -519,7 +519,7 @@ function cardForm(k,w){const d=draft(k,w),hs=hbForWeek(k,w),prev=cardOf(hgDay(w,
  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b" onclick="cdSend()">✉️ Enviar carta</button></div></div>`}
 /* Carta enviada. Lo privado (agradecimiento y mejora) solo se muestra a quien la escribió. */
 function cardView(c){const mine=c.k==me(),hs=Object.keys(c.answers||{}).map(id=>S.hb[id]).filter(Boolean);
- return `<div class="card carta ${c.missed?"late":""}"><div class="row" style="justify-content:space-between"><div class="kick2" style="margin:0">✉️ ${wkTxt(wkFromId(c.w))}</div><span class="sm">${c.missed?"⌛ No se envió a tiempo · ":""}+${c.xp} XP${c.lifeLost?" · −1 ❤️":""}</span></div>
+ return `<div class="card carta ${c.missed?"late":""}"><div class="row" style="justify-content:space-between"><div class="kick2" style="margin:0">✉️ ${wkTxt(wkFromId(c.w))}</div><span class="sm">${c.missed?"⌛ No se envió a tiempo · ":""}+${c.xp} XP${c.lifeLost?" · −1 ❤️":""}${c.freezeUsed?" · ❄️ congelador usado":""}</span></div>
  ${hs.map(h=>{const a=ANS[c.answers[h.id]]||ANS.no;return `<div class="pcm2"><span>${h.icon} ${esc(h.name)}</span><span>${a[0]} ${a[1]}</span></div>`}).join("")}
  ${mine&&c.good?`<div class="sec">🙏 Lo que hice bien</div><div>${esc(c.good)}</div>`:""}
  ${mine&&c.improve?`<div class="sec">📈 Qué puedo mejorar</div><div>${esc(c.improve)}</div>`:""}
@@ -532,7 +532,7 @@ function vHab(){const k=me()||"vero",o=other(k),hs=hbMine(k),w=openWeek(),c=w!=n
  else carta=`<div class="card"><div class="kick2">✉️ CARTA SEMANAL</div><div class="tv">Tu próxima carta se abre el domingo ${dTxt(nextSun)}</div><div class="sm mut">Faltan ${Math.max(0,Math.ceil((nextSun-Date.now())/864e5))} días. La puedes enviar hasta el lunes a las 23:59.</div></div>`;
  const cur=w!=null?wkId(w):"",hist=Object.values(S.cd).filter(x=>x.k==vk&&!(vk==k&&x.w==cur&&c)).sort((a,b)=>a.w<b.w?1:-1);
  return cover("","✅ Hábitos","Tu carta semanal: cómo te fue, qué agradeces y qué quieres mejorar")+(sg?songCard(sg):"")+
- `<div class="grid" style="align-items:start"><div class="card"><div class="row" style="justify-content:space-between"><div class="kick2" style="margin:0">🔁 MIS HÁBITOS · ${hs.length}</div><button class="b" onclick="openHabit()">➕ Nuevo hábito</button></div>${hs.map(h=>hbRow(h,k)).join("")||'<div class="sm mut" style="margin-top:8px">Todavía no tienes hábitos.</div>'}</div><div>${carta}</div></div>
+ `<div class="grid" style="align-items:start"><div class="card"><div class="row" style="justify-content:space-between"><div class="kick2" style="margin:0">🔁 MIS HÁBITOS · ${hs.length}</div><button class="b" onclick="openHabit()">➕ Nuevo hábito</button></div>${hs.map(h=>hbRow(h,k)).join("")||'<div class="sm mut" style="margin-top:8px">Todavía no tienes hábitos.</div>'}</div><div>${carta}${rtPanel(k)}</div></div>
  <h2 style="margin-top:20px">📚 Cartas anteriores</h2><div class="row" style="margin-bottom:10px"><button class="b ${vk==k?"":"s"}" onclick="cdView=null;render()">Mis cartas</button><button class="b ${vk==k?"s":""}" onclick="cdView='${o}';render()">Cartas de ${NM[o]}</button></div>
  ${vk!=k?'<div class="sm mut" style="margin-bottom:8px">Ves sus hábitos y su canción. Lo que agradece y lo que quiere mejorar es privado.</div>':""}
  ${hist.map(cardView).join("")||`<div class="card"><div class="sm mut">${vk==k?"Todavía no has enviado cartas.":NM[o]+" todavía no ha enviado cartas."}</div></div>`}`}
@@ -541,17 +541,126 @@ function cdPanel(k){const w=openWeek(),c=w!=null?cardOf(w,k):null,pend=cdPending
  return `<div class="card ${pend?"me":""}"><div class="kick2">✉️ CARTA SEMANAL</div>${pend?'<div class="tv">¡Tu carta está abierta!</div><div class="sm mut">Envíala antes del lunes a las 23:59 o tus hábitos contarán como ❌.</div>':c?`<div class="tv">✔ Carta enviada</div><div class="sm mut">+${c.xp} XP esta semana</div>`:n?`<div class="tv">Se abre el domingo</div><div class="sm mut">${n} hábito${n>1?"s":""} activo${n>1?"s":""}</div>`:'<div class="sm mut">Aún no tienes hábitos.</div>'}
  <div style="margin-top:8px"><button class="b ${pend?"":"s"}" onclick="tab='hab';render()">${pend?"Llenar mi carta":"Ir a Hábitos"}</button></div></div>`}
 
+/* ================= CONGELADORES, RULETA Y RETO SEMANAL =================
+   Congelador de corazón (S.p[k].fz): te salva de perder 1 vida en la carta semanal.
+   - Se gana en la ruleta, que se gira cada 48 h. Máximo 3 guardados.
+   - Cada uno vence 21 días después de recibirlo. Se gasta primero el que vence antes.
+   Probabilidad: 5% + 2% por nivel, con tope de 85%. */
+const FZ_MAX=3,FZ_DAYS=21,SPIN_H=48;
+const fzLive=(p,at=Date.now())=>(p.fz||[]).filter(f=>f.exp>at&&(f.t||0)<=at).sort((a,b)=>a.exp-b.exp);
+const fzProb=p=>Math.min(85,5+2*lvl(p));
+const spinLeft=p=>Math.max(0,(p.spinAt||0)+SPIN_H*36e5-Date.now());
+const canSpin=p=>spinLeft(p)==0&&fzLive(p).length<FZ_MAX;
+const daysLeft=t=>Math.max(0,Math.ceil((t-Date.now())/864e5));
+const hLeft=ms=>{const h=Math.ceil(ms/36e5);return h>=1?h+" h":Math.ceil(ms/6e4)+" min"};
+/* Castigo semanal: si hay congelador vigente en ese momento (at), se gasta y no se pierde la vida. */
+function weeklyPenalty(k,at=Date.now()){const p=S.p[k],f=fzLive(p,at)[0];
+ if(f){p.fz=p.fz.filter(x=>x.id!=f.id);return{lifeLost:false,freezeUsed:true}}
+ loseLife(k);return{lifeLost:true,freezeUsed:false}}
+
+/* ----- Ruleta ----- */
+let wheelBusy=false;
+function wheelHTML(k){const p=S.p[k],pr=fzProb(p),fz=fzLive(p),ok=canSpin(p),left=spinLeft(p);
+ const why=fz.length>=FZ_MAX?"Ya tienes "+FZ_MAX+" congeladores. Gasta uno para volver a girar.":left?"Próximo giro en "+hLeft(left)+".":"";
+ return `<div class="row" style="justify-content:space-between"><h2 style="margin:0">🎁 Ruleta del regalo</h2><button class="b s" onclick="closeMission()" aria-label="Cerrar">✕</button></div>
+ <div class="sm mut">Gira cada 48 horas. Si sale ❄️ ganas un <b>congelador de corazón</b>: si una semana tu carta te quita una vida, se gasta el congelador y conservas la vida.</div>
+ <div class="whl-w"><div class="whl-p" aria-hidden="true">▼</div><div class="whl" id="whl" style="--pr:${pr}%"><span class="whl-i" style="--a:${pr*1.8}deg">❄️</span></div></div>
+ <div class="tv" style="text-align:center">Probabilidad en tu Nivel ${lvl(p)}: <b>${pr}%</b></div><div class="sm mut" style="text-align:center">Sube 2% por cada nivel, hasta 85%.</div>
+ <div id="whlRes" class="whl-r" aria-live="polite"></div>
+ <div class="row" style="justify-content:center;margin-top:8px"><button class="b" id="whlBtn" onclick="spin()" ${ok?"":"disabled"}>🎡 Girar</button></div>${why?`<div class="sm mut" style="text-align:center;margin-top:6px">${why}</div>`:""}
+ <div class="sec">❄️ Mis congeladores · ${fz.length}/${FZ_MAX}</div>${fz.map(f=>{const d=daysLeft(f.exp);return `<div class="pcm2"><span>❄️ Congelador de corazón</span><span class="${d<=3?"st o":"mut sm"}">vence en ${d} día${d==1?"":"s"}</span></div>`}).join("")||'<div class="sm mut">Todavía no tienes congeladores.</div>'}`}
+function openWheel(){const k=me();if(!k||wheelBusy)return;const m=$("mm");m.firstElementChild.innerHTML=wheelHTML(k);m.style.display="flex"}
+function spin(){const k=me();if(!k||wheelBusy)return;const p=S.p[k];if(!canSpin(p)){openWheel();return}
+ const pr=fzProb(p),win=Math.random()*100<pr,t=Date.now();
+ /* El resultado se guarda antes de la animación: recargar la página no da otro giro. */
+ p.spinAt=t;p.fz=fzLive(p);if(win)p.fz.push({id:"fz"+t.toString(36),t,exp:t+FZ_DAYS*864e5});save([k]);
+ const seg=pr*3.6,a=win?seg*(.15+Math.random()*.7):seg+(360-seg)*(.1+Math.random()*.8),rot=360*6-a;
+ if($("mm").style.display!="flex"||!$("whl"))openWheel();
+ const w=$("whl"),btn=$("whlBtn"),red=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ btn.disabled=true;wheelBusy=true;w.style.transform="rotate("+rot+"deg)";
+ setTimeout(()=>{wheelBusy=false;$("mm").firstElementChild.innerHTML=wheelHTML(k);
+  $("whl").style.transition="none";$("whl").style.transform="rotate("+rot+"deg)";
+  $("whlRes").innerHTML=win?'<div class="whl-win">❄️ ¡Ganaste un congelador de corazón! Vence en 21 días.</div>':'<div class="mut">Esta vez no salió. Vuelve a girar en 48 horas.</div>';
+  updateGift();renderKeep()},red?50:3300)}
+/* Vuelve a pintar la página sin mover el scroll (para no saltar al principio con la ruleta abierta). */
+function renderKeep(){const y=scrollY;render();scrollTo(0,y)}
+
+/* ----- Burbuja 🎁: flota sobre todas las pestañas y se puede arrastrar ----- */
+const GK="lifequest.v2.gift";
+let gDrag=null,gMoved=false;
+function giftPos(){try{return JSON.parse(localStorage.getItem(GK))}catch(e){return null}}
+function placeGift(){const g=$("gift");if(!g||g.hidden)return;const p=giftPos()||{x:.97,y:.8},W=innerWidth-g.offsetWidth,H=innerHeight-g.offsetHeight;
+ g.style.left=Math.max(0,Math.min(W,p.x*W))+"px";g.style.top=Math.max(0,Math.min(H,p.y*H))+"px"}
+function updateGift(){const g=$("gift");if(!g)return;const k=me();g.hidden=!k;if(!k)return;const p=S.p[k],ok=canSpin(p),full=fzLive(p).length>=FZ_MAX;
+ g.classList.toggle("ready",ok);$("giftT").textContent=ok?"¡Gira!":full?"❄️ "+FZ_MAX:hLeft(spinLeft(p));
+ g.setAttribute("aria-label",ok?"Ruleta del regalo: giro disponible":"Ruleta del regalo");placeGift()}
+function initGift(){const g=$("gift");if(!g)return;
+ g.addEventListener("pointerdown",e=>{gDrag={sx:e.clientX,sy:e.clientY,ox:g.offsetLeft,oy:g.offsetTop};gMoved=false;g.setPointerCapture(e.pointerId)});
+ g.addEventListener("pointermove",e=>{if(!gDrag)return;const dx=e.clientX-gDrag.sx,dy=e.clientY-gDrag.sy;if(Math.abs(dx)+Math.abs(dy)>6)gMoved=true;if(!gMoved)return;
+  const W=innerWidth-g.offsetWidth,H=innerHeight-g.offsetHeight;g.style.left=Math.max(0,Math.min(W,gDrag.ox+dx))+"px";g.style.top=Math.max(0,Math.min(H,gDrag.oy+dy))+"px"});
+ const end=()=>{if(!gDrag)return;gDrag=null;if(gMoved){const W=Math.max(1,innerWidth-g.offsetWidth),H=Math.max(1,innerHeight-g.offsetHeight);try{localStorage.setItem(GK,JSON.stringify({x:g.offsetLeft/W,y:g.offsetTop/H}))}catch(e){}}};
+ g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end);
+ g.addEventListener("click",e=>{if(gMoved){gMoved=false;e.preventDefault();return}openWheel()});
+ addEventListener("resize",placeGift);updateGift()}
+setInterval(updateGift,30000);
+
+/* ----- Reto semanal (S.rt) -----
+   Con menos de 3 vidas puedes pedir un reto. La app lo elige sola: refuerza un hábito que marcaste ❌ o 🟡
+   en tu última carta, con una plantilla de RETOS (data.js). Se puede cambiar una vez.
+   Dura 7 días desde que lo aceptas. Lo confirma tu pareja y entonces recuperas 1 vida (máximo 3).
+   Estados: prop (propuesto) → active (aceptado) → claim (esperando confirmación) → done / fail. */
+const RT_DAYS=7;
+const rtOf=k=>Object.values(S.rt).filter(r=>r.k==k&&!r.del).sort((a,b)=>(b.c||0)-(a.c||0));
+const rtCur=k=>rtOf(k).find(r=>r.status=="prop"||r.status=="active"||r.status=="claim");
+/* Un reto por semana: el siguiente se puede pedir cuando termina el plazo del anterior. */
+const rtNextAt=k=>{const l=rtOf(k).find(r=>r.end);return l?l.end:0};
+const rtCanAsk=k=>S.p[k].hearts<3&&!rtCur(k)&&Date.now()>=rtNextAt(k);
+const rtToConfirm=k=>rtOf(other(k)).filter(r=>r.status=="claim");
+function rtPick(k,avoid){const o=other(k),hs=hbMine(k);if(!hs.length)return null;
+ const last=Object.values(S.cd).filter(c=>c.k==k).sort((a,b)=>a.w<b.w?1:-1)[0];
+ const weak=last?hs.filter(h=>last.answers[h.id]=="no"||last.answers[h.id]=="half"):[];
+ let pairs=(weak.length?weak:hs).flatMap(h=>(RETOS[h.res]||RETOS.experiencia).map((t,i)=>({h,i,t})));
+ if(avoid&&pairs.length>1)pairs=pairs.filter(x=>x.h.id+"/"+x.i!=avoid);
+ const x=pairs[Math.floor(Math.random()*pairs.length)];
+ return{hid:x.h.id,ti:x.i,text:x.t.split("{h}").join(x.h.name).split("{p}").join(NM[o])}}
+function rtSet(r,o){Object.assign(r,o,{t:Date.now()});save();render()}
+function rtAsk(){const k=me();if(!k||!rtCanAsk(k))return;const x=rtPick(k);if(!x){toast("Crea al menos un hábito para recibir un reto.",1);return}
+ const t=Date.now(),id="rt"+t.toString(36)+Math.random().toString(36).slice(2,5);S.rt[id]=Object.assign({id,k,status:"prop",swapped:false,c:t,t},x);save();render()}
+function rtSwap(id){const r=S.rt[id];if(!r||r.k!=me()||r.status!="prop"||r.swapped)return;const x=rtPick(r.k,r.hid+"/"+r.ti);if(x)rtSet(r,Object.assign(x,{swapped:true}))}
+function rtAccept(id){const r=S.rt[id];if(!r||r.k!=me()||r.status!="prop")return;const t=Date.now();rtSet(r,{status:"active",start:t,end:t+RT_DAYS*864e5});toast("🎯 Reto aceptado: tienes 7 días")}
+function rtClaim(id){const r=S.rt[id];if(!r||r.k!=me()||r.status!="active")return;rtSet(r,{status:"claim",claimAt:Date.now()});toast("Le pedimos a "+NM[other(r.k)]+" que lo confirme")}
+function rtConfirm(id,ok){const r=S.rt[id];if(!r||r.k==me()||r.status!="claim")return;
+ if(ok){rtSet(r,{status:"done",by:me()});toast("✅ Confirmaste el reto de "+NM[r.k])}
+ else{rtSet(r,{status:Date.now()>r.end?"fail":"active"});toast("Le avisamos a "+NM[r.k]+" que todavía no está")}}
+/* Lo aplica el dispositivo del dueño del reto: da la vida al confirmarse y cierra los retos vencidos. */
+function rtTick(k){if(!k)return;let ch=false;const now=Date.now();
+ rtOf(k).forEach(r=>{if(r.status=="active"&&r.end&&now>r.end){r.status="fail";r.t=now;ch=true}
+  if(r.status=="done"&&!r.applied){const p=S.p[k];p.hearts=Math.min(3,p.hearts+1);r.applied=1;r.t=now;ch=true;toast("❤️ "+NM[r.by||other(k)]+" confirmó tu reto: +1 vida")}});
+ if(ch){save([k]);return true}return false}
+function rtPanel(k){const r=rtCur(k),o=other(k),cf=rtToConfirm(k),p=S.p[k],last=rtOf(k)[0];let h="";
+ if(r&&r.status=="prop")h=`<div class="tv">${esc(r.text)}</div><div class="sm mut">Si lo completas en 7 días y ${NM[o]} lo confirma, recuperas 1 vida.</div><div class="row" style="margin-top:8px"><button class="b" onclick="rtAccept('${r.id}')">Aceptar reto</button>${r.swapped?"":`<button class="b s" onclick="rtSwap('${r.id}')">🔄 Otro reto</button>`}</div>`;
+ else if(r&&r.status=="active")h=`<div class="tv">${esc(r.text)}</div><div class="sm mut">Quedan ${daysLeft(r.end)} día${daysLeft(r.end)==1?"":"s"}.</div><div class="row" style="margin-top:8px"><button class="b" onclick="rtClaim('${r.id}')">✅ Lo hice: pedir confirmación a ${NM[o]}</button></div>`;
+ else if(r&&r.status=="claim")h=`<div class="tv">${esc(r.text)}</div><div class="sm mut">⏳ Esperando que ${NM[o]} confirme que lo hiciste.</div>`;
+ else if(last&&last.status=="done"&&Date.now()<last.end)h=`<div class="tv">🎉 Reto completado: +1 vida</div><div class="sm mut">${esc(last.text)}</div>${p.hearts<3?`<div class="sm mut" style="margin-top:4px">Podrás pedir otro reto el ${dTxt(last.end)}.</div>`:""}`;
+ else if(p.hearts>=3)h=`<div class="sm mut">Tienes tus 3 vidas. Si pierdes una, aquí podrás pedir un reto para recuperarla.</div>`;
+ else if(!hbMine(k).length)h=`<div class="sm mut">Crea un hábito para poder recibir retos.</div>`;
+ else if(rtCanAsk(k))h=`<div class="sm mut">Te falta${3-p.hearts>1?"n":""} ${3-p.hearts} vida${3-p.hearts>1?"s":""}. Pide un reto que refuerce uno de tus hábitos.</div><div class="row" style="margin-top:8px"><button class="b" onclick="rtAsk()">🎯 Pedir reto</button></div>`;
+ else h=`<div class="sm mut">${last&&last.status=="fail"?"El último reto no se completó a tiempo. ":""}Podrás pedir otro reto el ${dTxt(rtNextAt(k))}.</div>`;
+ const c2=cf.map(x=>`<div class="mis"><div class="sm mut">${NM[x.k]} dice que completó su reto:</div><b>${esc(x.text)}</b><div class="row" style="margin-top:8px"><button class="b" onclick="rtConfirm('${x.id}',true)">✅ Confirmar</button><button class="b s" onclick="rtConfirm('${x.id}',false)">Todavía no</button></div></div>`).join("");
+ return `<div class="card ${cf.length||(r&&r.status!="claim")?"me":""}"><div class="kick2">🎯 RETO SEMANAL</div>${h}${c2}</div>`}
+
 /* ================= RENDER ================= */
 function render(){
  $("role").style.display=me()?"none":"flex";if(!me())$("role").innerHTML=roleHTML();
  $("chars").innerHTML=charsHTML();
  JUST=checkUnlocks();
- $("nav").innerHTML=TABS.map(([k,l,u],i)=>{const lk=u&&!UNLOCKS[u].cond(),fr=u&&JUST.includes(u);return `<button class="${tab==k?"on ":""}${lk?"locked ":""}${k=="fut"?"gap ":""}${fr?"just":""}" onclick="tab='${k}';render()" ${lk?'title="Bloqueado"':""}>${l}${k=="sug"&&me()&&sgPending(me())?' <span class="bdg">'+sgPending(me())+"</span>":""}${k=="hab"&&me()&&cdPending(me())?' <span class="bdg">1</span>':""}${u?(lk?' <span class="lk">🔒</span>':fr?' <span class="lk">🔓</span>':""):""}</button>`}).join("");
+ $("nav").innerHTML=TABS.map(([k,l,u],i)=>{const lk=u&&!UNLOCKS[u].cond(),fr=u&&JUST.includes(u);return `<button class="${tab==k?"on ":""}${lk?"locked ":""}${k=="fut"?"gap ":""}${fr?"just":""}" onclick="tab='${k}';render()" ${lk?'title="Bloqueado"':""}>${l}${k=="sug"&&me()&&sgPending(me())?' <span class="bdg">'+sgPending(me())+"</span>":""}${k=="hab"&&me()&&(cdPending(me())||rtToConfirm(me()).length)?' <span class="bdg">'+((cdPending(me())?1:0)+rtToConfirm(me()).length)+"</span>":""}${u?(lk?' <span class="lk">🔒</span>':fr?' <span class="lk">🔓</span>':""):""}</button>`}).join("");
  const V={dash:vDash,hab:vHab,camp:vCamp,sug:vSug,fut:vFut,eco:vEco,time:vTime,cfg:vCfg,hogar:vHogar};
  $("app").innerHTML=V[tab]();
  const dead=["vero","diego"].find(k=>S.p[k].pen);
  const o=$("over");
  if(dead){o.style.display="flex";o.firstElementChild.innerHTML=`<h1 style="color:var(--bad)">Pantalla de castigo</h1><p>${NM[dead]} se quedó sin vidas. Vuelve al <b>Nivel 1</b> con 0 XP y 3 vidas nuevas.</p><div class="card"><b>Castigo acordado</b><p>${esc(S.punish[dead])}</p></div><p class="mut sm">Las misiones completadas y los recursos se conservan. Cuando se cumpla el castigo, pulsa el botón para seguir jugando.</p><button class="b" onclick="clearPunish('${dead}')">Castigo cumplido</button>`}else o.style.display="none";
+ updateGift();
  if(JUST.length)toast("🔓 ¡Desbloqueado: "+JUST.map(id=>UNLOCKS[id].name).join(", ")+"!");
  window.scrollTo(0,0)}
 
@@ -671,6 +780,7 @@ function mergeRemote(r){let ch=false;if(!r||typeof r!="object")return false;cons
  const rlg=r.lg||{};for(const id in rlg){if(rlg[id]&&!S.lg[id]){S.lg[id]=rlg[id];ch=true}}
  const rhb=r.hb||{};for(const id in rhb){const a=rhb[id];if(a&&(!S.hb[id]||(a.updated||0)>(S.hb[id].updated||0))){S.hb[id]=a;ch=true}}
  /* Cartas: una carta enviada de verdad siempre gana a una marcada como "no se envió a tiempo". */
+ const rrt=r.rt||{};for(const id in rrt){const a=rrt[id];if(a&&(!S.rt[id]||(a.t||0)>(S.rt[id].t||0))){S.rt[id]=a;ch=true}}
  const rcd=r.cd||{};for(const id in rcd){const a=rcd[id],l=S.cd[id];if(a&&a.answers&&(!l||(l.missed&&!a.missed)||(!!l.missed==!!a.missed&&(a.t||0)>(l.t||0)))){S.cd[id]=a;ch=true}}
  const rtl=r.tl||{};for(const id in rtl){const a=rtl[id];if(a&&(!S.tl[id]||(a.t||0)>(S.tl[id].t||0))){S.tl[id]=a;ch=true}}
  const rsg=r.sg||{};for(const id in rsg){const a=rsg[id];if(a&&(!S.sg[id]||(a.t||0)>(S.sg[id].t||0))){S.sg[id]=a;ch=true}}
@@ -691,12 +801,14 @@ async function syncNow(manual){const u=dbu();if(!u)return;if(syBusy){if(manual)s
    for(const id in S.lg)b["lg/"+id]=S.lg[id];
    for(const id in S.hb)b["hb/"+id]=S.hb[id];
    for(const id in S.cd)b["cd/"+id]=S.cd[id];
+   for(const id in S.rt)b["rt/"+id]=S.rt[id];
   for(const id in HG())b["hg/"+id]=S.hg[id];b.hgs=S.hgs;
   b.punish=S.punish;b.punt=S.punt;b.month=S.month;
   const w=await fetch(u,{method:"PATCH",body:JSON.stringify(b)});if(!w.ok)throw new Error("HTTP "+w.status);
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   syncedOnce=true;
   const d=new Date();status("☁️ sincronizado "+d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"));
+  if(ch&&rtTick(me()))ch=true;
   if(ch){const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA/.test(a.tagName)))render()}
   if(manual){toast("Sincronización conectada ✔");closeSync()}
  }catch(e){const m=syErr(e);status("☁️ error: "+m.split(":")[0],1);toast(m,1)}
@@ -704,6 +816,6 @@ async function syncNow(manual){const u=dbu();if(!u)return;if(syBusy){if(manual)s
 setInterval(()=>syncNow(),20000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncNow()});
 function setRole(r){S.role=r;save();render();runWeeks()}
-seedProj();
+seedProj();initGift();
 {const k=hgFixDeleted();if(k.length)save(k)}
 (async()=>{render();if(!dbu())status("☁️ sin sincronizar");await syncNow();rollMonths();{const k=hgFixDeleted();if(k.length)save(k)}runWeeks();render();syncNow()})();

@@ -40,5 +40,15 @@ const FAM_SEED=[
  {id:"fam7",o:"A",t:"Pensar posibles mejoras",xp:60,r:"experiencia",s:["Proponer una solución por cada problema priorizado","Estimar esfuerzo e impacto de cada una","Elegir las primeras mejoras a probar"]},
  {id:"fam8",o:"A",t:"Definir qué información necesitaríamos para construir nuestro propio negocio",xp:80,r:"conocimientos",s:["Listar los datos que faltan (demanda, costos, rutas)","Decidir cómo conseguir cada dato","Armar el checklist para el proyecto logístico"]}];
 
+/* Plantillas del reto semanal para recuperar una vida, por recurso del hábito.
+   {h} = nombre del hábito, {p} = nombre de la pareja. Puedes añadir más frases a cada lista. */
+const RETOS={
+ conocimientos:["Lee un artículo relacionado con «{h}» y explícaselo a {p} en 1 minuto","Busca un dato curioso sobre «{h}» y cuéntaselo a {p} en la cena"],
+ habilidades:["Practica «{h}» 2 veces extra esta semana y enséñale a {p} lo que hiciste","Aprende un truco nuevo para «{h}» y muéstraselo a {p}"],
+ experiencia:["Haz «{h}» junto a {p} una vez esta semana","Invita a {p} a acompañarte en «{h}» y cuéntale cómo te sentiste"],
+ tiempo:["Haz «{h}» 3 días seguidos a la misma hora y avísale a {p} cada día","Reserva un hueco fijo en tu agenda para «{h}» y enséñaselo a {p}"],
+ contactos:["Comparte con alguien lo que aprendiste con «{h}» y cuéntaselo a {p}","Recomiéndale a un amigo algo de «{h}» y cuéntale a {p} cómo fue"],
+ dinero:["Revisa cuánto gastas en «{h}» y propón a {p} una forma de ahorrar","Anota tus gastos relacionados con «{h}» toda la semana y repásalos con {p}"]};
+
 /* Ideas rápidas de tareas del hogar: [emoji, texto]. */
 const HG_IDEAS=[["🧹","Barrer el suelo"],["🧽","Limpiar la cocina"],["🗑️","Sacar la basura"],["👕","Recoger la ropa del tendedero"],["🧺","Poner una lavadora"],["🍽️","Lavar los platos"],["🧴","Limpiar el baño"],["🧹","Pasar la aspiradora"],["🧼","Limpiar superficies"],["🛏️","Cambiar las sábanas"],["📦","Ordenar una zona de la casa"],["🪴","Regar las plantas"],["🧊","Limpiar el frigorífico"]];
