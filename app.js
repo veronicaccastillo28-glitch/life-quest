@@ -522,7 +522,7 @@ const daysTxt=n=>n+(n==1?" día":" días");
 function dayToggle(hid,i){const k=me();if(!k)return;const w=trackWeek(k);
  if(cardOf(w,k)||hgDay(w,i)>Date.now()||!hbForWeek(k,w).some(h=>h.id==hid)){render();return}
  const days=daysOf(w,k,hid);days[i]=!days[i];
- const id=cdId(w,k),r=S.dy[id]||{id,w:wkId(w),k,d:{}};r.d=r.d||{};r.d[hid]=days.map(x=>x?"1":"0").join("");r.t=Date.now();S.dy[id]=r;save();
+ const id=cdId(w,k),r=S.dy[id]||{id,w:wkId(w),k,d:{}};r.d=r.d||{};r.d[hid]=days.map(x=>x?"1":"0").join("");r.t=Date.now();S.dy[id]=r;save([]);
  const row=document.querySelector('[data-dh="'+hid+'"]');if(!row){render();return}
  const b=row.querySelectorAll(".dy")[i];b.classList.toggle("on",days[i]);b.setAttribute("aria-pressed",days[i]);
  row.querySelector(".dy-n").textContent=daysTxt(days.filter(Boolean).length)}
@@ -545,13 +545,13 @@ const tmTxt=()=>mmss(Math.min(Date.now()-TM.start,TM.dur))+" de "+mmss(TM.dur);
 function tmRow(h,k){const on=TM&&TM.hid==h.id&&TM.k==k;
  return `<div class="row tm">${on?`<b id="tmT">⏱️ ${tmTxt()}</b><button type="button" class="b s" onclick="tmStop()">Detener</button>`:`<input type="number" id="tm_${h.id}" min="1" max="600" value="${tmMin(h)}" aria-label="Minutos"><span class="sm mut">min</span><button type="button" class="b s" onclick="tmStart('${h.id}')">▶ Iniciar temporizador</button>`}</div>`}
 function tmStart(hid){const k=me(),h=S.hb[hid];if(!k||!h)return;if(TM){toast("Ya hay un temporizador en marcha.",1);return}
- const m=Math.max(1,Math.min(600,parseInt($("tm_"+hid).value)||10));h.min=m;h.updated=Date.now();save();
+ const m=Math.max(1,Math.min(600,parseInt($("tm_"+hid).value)||10));h.min=m;h.updated=Date.now();save([]);
  try{tmAC=tmAC||new(window.AudioContext||window.webkitAudioContext)();tmAC.resume()}catch(e){}
  TM={hid,k,start:Date.now(),dur:m*6e4,name:h.name};tmSave();render()}
 function tmStop(){TM=null;tmSave();render()}
 function beep(){try{if(navigator.vibrate)navigator.vibrate([300,100,300]);for(let i=0;i<3;i++){const o=tmAC.createOscillator(),t=tmAC.currentTime+i*.3;o.frequency.value=880;o.connect(tmAC.destination);o.start(t);o.stop(t+.18)}}catch(e){}}
 function tmEnd(){const{hid,k,name,dur}=TM,now=Date.now(),w=weekKey(now),i=(new Date(now).getDay()+6)%7;TM=null;tmSave();
- if(!cardOf(w,k)){const id=cdId(w,k),r=S.dy[id]||{id,w:wkId(w),k,d:{}},d=daysOf(w,k,hid);d[i]=true;r.d=r.d||{};r.d[hid]=d.map(x=>x?"1":"0").join("");r.t=now;S.dy[id]=r;save([k])}
+ if(!cardOf(w,k)){const id=cdId(w,k),r=S.dy[id]||{id,w:wkId(w),k,d:{}},d=daysOf(w,k,hid);d[i]=true;r.d=r.d||{};r.d[hid]=d.map(x=>x?"1":"0").join("");r.t=now;S.dy[id]=r;save([])}
  render();const a=document.createElement("div");a.id="tmAl";a.setAttribute("role","alertdialog");
  a.innerHTML=`<div class="card"><h2>⏰ ¡Tiempo cumplido!</h2><p>${esc(name)} · ${mmss(dur)}</p><button type="button" class="b">Parar alarma</button></div>`;
  document.body.appendChild(a);beep();let n=0;tmBeep=setInterval(()=>{if(++n<40)beep()},1500);
@@ -806,6 +806,9 @@ function hgRefund(x){const ks=[],ok=k=>k&&S.p[k];
  if(x.r&&!x.rr){x.rr=1;const k=x.rb||x.by;if(ok(k)){hgXP(k,-HG_DONE.xp);ks.push(k)}}
  return ks}
 function hgFixDeleted(){const ks=[];Object.values(HG()).forEach(x=>{if(x.del)ks.push(...hgRefund(x))});return[...new Set(ks)]}
+/* Devuelve el XP de limpieza que falte según el registro de tareas (p. ej. si otro dispositivo lo pisó al sincronizar). */
+function hgRestore(k){if(!k)return false;let n=0;Object.values(HG()).forEach(x=>{if(x.del)return;if(!x.rf&&x.by==k)n+=HG_ADD.xp;if(x.r&&!x.rr&&(x.rb||x.by)==k)n+=HG_DONE.xp});
+ const dif=n-(S.p[k].hxp||0);if(dif<=0)return false;hgXP(k,dif);S.pt[k]=Date.now();return true}
 function hgDel(id){const x=HG()[id];if(!x||!confirm("¿Eliminar esta tarea?"))return;
  const cp=(x.rf?0:HG_ADD.cp)+(x.r?HG_DONE.cp:0),xp=(x.rf?0:HG_ADD.xp)+(x.r&&!x.rr?HG_DONE.xp:0),ks=hgRefund(x);
  x.del=1;x.t=Date.now();save(ks.length?ks:undefined);
@@ -893,7 +896,7 @@ function mergeRemote(r){let ch=false;if(!r||typeof r!="object")return false;cons
  return ch}
 async function syncNow(manual){const u=dbu();if(!u)return;if(syBusy){if(manual)setTimeout(()=>syncNow(true),700);return}syBusy=true;status("☁️ sincronizando…");
  try{const g=await fetch(u);if(!g.ok)throw new Error("HTTP "+g.status);const r=await g.json();if(r&&r.error)throw new Error("HTTP 401");
-  const ch=mergeRemote(r);const b={};
+  let ch=mergeRemote(r);if(hgRestore(me()))ch=true;const b={};
   for(const k of["vero","diego"]){b["p/"+k]=S.p[k];b["pt/"+k]=S.pt[k]||0}
   for(const id in S.tt){b["tasks/"+id]=!!S.tasks[id];b["tt/"+id]=S.tt[id]}
   for(const id in S.cm)b["cm/"+id]=S.cm[id];
@@ -918,7 +921,7 @@ async function syncNow(manual){const u=dbu();if(!u)return;if(syBusy){if(manual)s
  syBusy=false}
 setInterval(()=>syncNow(),20000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncNow()});
-function setRole(r){S.role=r;save();render();runWeeks()}
+function setRole(r){S.role=r;save([]);render();runWeeks()}
 seedProj();initGift();autoTut();
 {const k=hgFixDeleted();if(k.length)save(k)}
-(async()=>{render();if(!dbu())status("☁️ sin sincronizar");await syncNow();rollMonths();{const k=hgFixDeleted();if(k.length)save(k)}runWeeks();render();syncNow()})();
+(async()=>{render();if(!dbu())status("☁️ sin sincronizar");await syncNow();if(!dbu()&&hgRestore(me()))save([]);rollMonths();{const k=hgFixDeleted();if(k.length)save(k)}runWeeks();render();syncNow()})();
