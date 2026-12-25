@@ -50,5 +50,22 @@ const RETOS={
  contactos:["Comparte con alguien lo que aprendiste con «{h}» y cuéntaselo a {p}","Recomiéndale a un amigo algo de «{h}» y cuéntale a {p} cómo fue"],
  dinero:["Revisa cuánto gastas en «{h}» y propón a {p} una forma de ahorrar","Anota tus gastos relacionados con «{h}» toda la semana y repásalos con {p}"]};
 
+/* Pantallas del tutorial (botón "❓ Tutorial"). Se abre solo la primera vez en cada dispositivo.
+   i = icono, t = título, x = texto (puede llevar <b>negrita</b>). Puedes cambiar el texto o el orden. */
+const TUTORIAL=[
+ {i:"👋",t:"Bienvenidos a Life Quest",x:"Un juego para que Vero y Diego avancen juntos en sus hábitos y metas. Ganan <b>XP</b>, suben de <b>nivel</b> y cuidan sus <b>vidas</b>. Este tutorial dura un minuto."},
+ {i:"👤",t:"Elige tu personaje",x:"Arriba a la derecha tocas a <b>Vero</b> o a <b>Diego</b>. Cada uno solo puede marcar sus cosas y las que son de <b>Ambos</b>. Lo del otro se ve, pero no se toca."},
+ {i:"⭐",t:"XP y niveles",x:"Las misiones, los hábitos y las tareas del hogar dan <b>XP</b>. Cada <b>250 XP</b> subes un nivel. La cuota del mes (150 XP) es solo una meta: <b>no quita vidas</b>."},
+ {i:"✅",t:"Hábitos y carta semanal",x:"Un hábito se repite cada semana. El <b>domingo</b> se abre tu carta y la puedes enviar hasta el <b>lunes a las 23:59</b>. Marca cada hábito:<br>✅ <b>Sí</b>: XP completo<br>🟡 <b>Más o menos</b>: mitad del XP<br>❌ <b>No</b>: 0 XP<br>Después escribe lo que hiciste bien y qué quieres mejorar. Eso <b>solo lo ves tú</b>. Una vez enviada, no se puede corregir."},
+ {i:"🎵",t:"La canción de la semana",x:"Al final de la carta puedes dejar una canción de <b>Spotify</b> que te recordó a tu pareja. Le saldrá <b>toda la semana siguiente</b>, con el reproductor y el botón «Escuchar en Spotify»."},
+ {i:"🎯",t:"Misiones",x:"Una <b>misión</b> se hace una vez y termina, por ejemplo sacar una certificación. Un <b>hábito</b> se repite. Crea misiones con pasos en la pestaña Misiones, y las de la empresa de papá en Proyectos futuros."},
+ {i:"❤️",t:"Vidas",x:"Tienes <b>3 vidas</b>. Pierdes 1 si tu carta tiene un ❌, tres 🟡, o si no la envías a tiempo. Como máximo pierdes 1 por semana.<br>Con <b>0 vidas</b> vuelves al <b>Nivel 1</b> y cumples el castigo acordado."},
+ {i:"🎯",t:"Reto semanal",x:"Si te falta una vida, pide un <b>reto</b>. La app elige uno que refuerza un hábito que te costó. Tienes <b>7 días</b>. Cuando tu pareja confirma que lo hiciste, recuperas <b>1 vida</b>."},
+ {i:"🎁",t:"Ruleta y congeladores",x:"La burbuja 🎁 flota en la pantalla y la puedes <b>arrastrar</b>. Gírala cada <b>48 horas</b>: puedes ganar un ❄️ <b>congelador de corazón</b>, que te salva una vida.<br>La probabilidad es 5% + 2% por nivel, hasta 85%. Puedes tener 3 y cada uno vence a los <b>21 días</b>."},
+ {i:"🧠",t:"Recursos",x:"Cada tarea suma +1 a un recurso, para ver en qué estás creciendo:<br>💰 <b>Dinero</b> · ⏳ <b>Tiempo</b> · 🧠 <b>Conocimientos</b><br>💻 <b>Habilidades</b> · 🤝 <b>Contactos</b> · 🏆 <b>Experiencia</b>"},
+ {i:"🏠",t:"Hogar",x:"Agrega y completa tareas de casa para juntar <b>10 puntos de limpieza</b> por semana entre los dos. Si el viernes no llegan, aparece una bolsa de basura en la escena hasta que la recuperen."},
+ {i:"💗",t:"Sugerencias",x:"Propón tareas a tu pareja, hasta <b>10 al mes</b>. Quien recibe el favor propone una tarea <b>equivalente</b> a cambio. Cuando los dos aprueban, ambas pasan a Misiones."},
+ {i:"☁️",t:"Jugar en los dos móviles",x:"Para ver el mismo progreso, toca <b>☁️ Sincronización</b>, pega la dirección de Firebase y un <b>código de sala</b>. Créalo con 🎲 y pásaselo a tu pareja por mensaje privado: los dos deben usar el mismo.<br>Puedes volver a ver este tutorial cuando quieras con el botón <b>❓ Tutorial</b>."}];
+
 /* Ideas rápidas de tareas del hogar: [emoji, texto]. */
 const HG_IDEAS=[["🧹","Barrer el suelo"],["🧽","Limpiar la cocina"],["🗑️","Sacar la basura"],["👕","Recoger la ropa del tendedero"],["🧺","Poner una lavadora"],["🍽️","Lavar los platos"],["🧴","Limpiar el baño"],["🧹","Pasar la aspiradora"],["🧼","Limpiar superficies"],["🛏️","Cambiar las sábanas"],["📦","Ordenar una zona de la casa"],["🪴","Regar las plantas"],["🧊","Limpiar el frigorífico"]];

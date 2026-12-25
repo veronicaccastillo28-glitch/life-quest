@@ -158,7 +158,7 @@ Lista de lo que hay que modificar en `Life Quest.html` para llegar a la v1.
 - [x] Canción de la semana con reproductor y botón de Spotify (sección 6).
 - [x] Reto semanal para recuperar vidas (sección 7).
 - [x] Ruleta con burbuja 🎁 arrastrable y congeladores de corazón (sección 7).
-- [ ] Botón y pantallas del tutorial (sección 8).
+- [x] Botón y pantallas del tutorial (sección 8).
 - [ ] Publicación en GitHub Pages como `index.html` (sección 9).
 
 **Cambia**
@@ -436,8 +436,8 @@ Como al llegar a 0 vidas se vuelve al nivel 1, perder todo también devuelve la 
 - [ ] Una carta enviada desde el móvil de Vero se ve en el de Diego tras sincronizar.
 - [ ] Cada persona puede enviar como máximo 10 sugerencias por mes. La número 11 no se puede enviar.
 - [ ] Al aprobar una equivalencia, las dos tareas aparecen en Misiones de cada uno.
-- [ ] El tutorial se abre solo la primera vez y se puede abrir con el botón.
-- [ ] Todas las pestañas de la sección 5 se ven desde el nivel 1.
+- [x] El tutorial se abre solo la primera vez y se puede abrir con el botón.
+- [x] Todas las pestañas de la sección 5 se ven desde el nivel 1.
 - [x] Al abrir la versión nueva por primera vez, los dos están en nivel 1, con 0 XP y 3 vidas.
 - [ ] Exportar JSON e Importar JSON siguen funcionando como copia de seguridad dentro de la versión nueva.
 - [ ] El archivo publicado no contiene URLs ni tokens de servicios.

@@ -269,4 +269,15 @@ ol li{margin-bottom:10px}
 .whl-p{position:absolute;top:-14px;left:50%;transform:translateX(-50%);z-index:2;color:var(--amb);font-size:1.6rem;text-shadow:0 2px 0 #000}
 .whl-r{text-align:center;min-height:1.6em;margin-top:6px}
 .whl-win{font-weight:700;color:#9fd8ff}
+/* ===== TUTORIAL ===== */
+#tut{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;background:rgba(5,8,11,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:16px}
+.tut-b{max-width:500px;text-align:center}
+.tut-b .row{text-align:left}
+.tut-i{font-size:3.4rem;line-height:1;margin:14px 0 6px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.4))}
+.tut-b h2{font:700 1.6rem var(--px);color:#ffd36b;letter-spacing:.03em;margin:4px 0 10px}
+.tut-x{line-height:1.6;color:var(--tx);min-height:7.5em}
+.tut-d{display:flex;justify-content:center;gap:5px;margin-top:14px}
+.tut-d i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.tut-d i.dn{background:#8a6a24}.tut-d i.on{background:var(--amb);transform:scale(1.25)}
+#toast{z-index:50}
 @media(prefers-reduced-motion:reduce){#gift.ready{animation:none;box-shadow:0 5px 0 rgba(0,0,0,.4),inset 0 0 0 3px #fff}.whl{transition:none}}

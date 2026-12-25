@@ -100,7 +100,7 @@ function avatar(k){return `<svg viewBox="0 0 56 64" aria-hidden="true"><polygon 
 const LOGO='<svg class="lg" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 57 17.5v29L32 61 7 46.5v-29z" fill="#161e27" stroke="#f2b134" stroke-width="3"/><path d="M32 14c-8 0-13 6-13 12.5C19 36 32 50 32 50s13-14 13-23.5C45 20 40 14 32 14z" fill="#4aa3df"/><circle cx="32" cy="26" r="5.5" fill="#0d1218"/><path d="M16 52l9-6 7 4 9-7 7 3" fill="none" stroke="#f2b134" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function charsHTML(){return["vero","diego"].map(k=>`<button class="ch ${me()==k?"on":""}" onclick="setRole('${k}')" aria-pressed="${me()==k}" title="Jugar como ${NM[k]}">${avatar(k)}<span>${NM[k]}</span></button>`).join("")}
 function roleHTML(){const sub={vero:"Operaciones y negocio",diego:"Software y plataforma"};
- return `<div class="hero2 big">${LOGO}<h1>Elige tu personaje</h1><div class="sub">¿Quién juega ahora?</div><div class="kick">Vero &amp; Diego · Campaña 2026–2028</div></div>
+ return `<div class="hero2 big">${LOGO}<h1>Elige tu personaje</h1><div class="sub">¿Quién juega ahora?</div><div class="kick">Vero &amp; Diego</div><div style="margin-top:12px"><button class="b s" onclick="openTut()">❓ ¿Cómo se juega?</button></div></div>
  <div class="pick">${["vero","diego"].map(k=>{const p=S.p[k];return `<button class="pcard" onclick="setRole('${k}')">${avatar(k)}<h2>${NM[k].toUpperCase()}</h2><div class="mut">${sub[k]}</div><div style="margin:8px 0">${hearts(p)}</div><div class="sm">Nivel ${lvl(p)} · ${p.xp} XP</div><span class="b go">¡Jugar como ${NM[k]}!</span></button>`}).join("")}</div>`}
 /* ===== Centro de mando (HUD) ===== */
 function availTasks(k){const out=[],L=k=="vero"?"V":"D";
@@ -649,6 +649,24 @@ function rtPanel(k){const r=rtCur(k),o=other(k),cf=rtToConfirm(k),p=S.p[k],last=
  const c2=cf.map(x=>`<div class="mis"><div class="sm mut">${NM[x.k]} dice que completó su reto:</div><b>${esc(x.text)}</b><div class="row" style="margin-top:8px"><button class="b" onclick="rtConfirm('${x.id}',true)">✅ Confirmar</button><button class="b s" onclick="rtConfirm('${x.id}',false)">Todavía no</button></div></div>`).join("");
  return `<div class="card ${cf.length||(r&&r.status!="claim")?"me":""}"><div class="kick2">🎯 RETO SEMANAL</div>${h}${c2}</div>`}
 
+/* ================= TUTORIAL =================
+   Botón "❓ Tutorial" en la cabecera y en la pantalla de personajes.
+   Se abre solo la primera vez en cada dispositivo. El texto está en data.js (TUTORIAL). */
+const TUTK="lifequest.v2.tut";
+let tutI=0;
+function renderTut(){const n=TUTORIAL.length,s=TUTORIAL[tutI],last=tutI==n-1;
+ $("tut").firstElementChild.innerHTML=`<div class="row" style="justify-content:space-between"><span class="kick2" style="margin:0">❓ TUTORIAL · ${tutI+1} DE ${n}</span><button class="b s" onclick="closeTut()" aria-label="Cerrar tutorial">✕</button></div>
+ <div class="tut-i" aria-hidden="true">${s.i}</div><h2 id="tutT">${s.t}</h2><div class="tut-x">${s.x}</div>
+ <div class="tut-d" aria-hidden="true">${TUTORIAL.map((_,i)=>`<i class="${i==tutI?"on":i<tutI?"dn":""}"></i>`).join("")}</div>
+ <div class="row" style="justify-content:space-between;margin-top:14px"><button class="b s" onclick="closeTut()">Saltar</button><div class="row"><button class="b s" onclick="tutGo(-1)" ${tutI?"":"disabled"}>← Anterior</button><button class="b" id="tutN" onclick="${last?"closeTut()":"tutGo(1)"}">${last?"¡A jugar! 🎮":"Siguiente →"}</button></div></div>`;
+ const b=$("tutN");b&&b.focus()}
+function openTut(i){tutI=Math.max(0,Math.min(TUTORIAL.length-1,i||0));closeSync();$("tut").style.display="flex";renderTut()}
+function tutGo(d){tutI=Math.max(0,Math.min(TUTORIAL.length-1,tutI+d));renderTut()}
+function closeTut(){$("tut").style.display="none";try{localStorage.setItem(TUTK,"1")}catch(e){}}
+const tutOpen=()=>$("tut")&&$("tut").style.display=="flex";
+document.addEventListener("keydown",e=>{if(!tutOpen())return;if(e.key=="Escape")closeTut();else if(e.key=="ArrowRight")tutGo(1);else if(e.key=="ArrowLeft")tutGo(-1)});
+function autoTut(){let seen=null;try{seen=localStorage.getItem(TUTK)}catch(e){}if(!seen&&$("tut"))openTut(0)}
+
 /* ================= RENDER ================= */
 function render(){
  $("role").style.display=me()?"none":"flex";if(!me())$("role").innerHTML=roleHTML();
@@ -816,6 +834,6 @@ async function syncNow(manual){const u=dbu();if(!u)return;if(syBusy){if(manual)s
 setInterval(()=>syncNow(),20000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncNow()});
 function setRole(r){S.role=r;save();render();runWeeks()}
-seedProj();initGift();
+seedProj();initGift();autoTut();
 {const k=hgFixDeleted();if(k.length)save(k)}
 (async()=>{render();if(!dbu())status("☁️ sin sincronizar");await syncNow();rollMonths();{const k=hgFixDeleted();if(k.length)save(k)}runWeeks();render();syncNow()})();
