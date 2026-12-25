@@ -311,23 +311,12 @@ Se sincroniza con Firebase con la misma fusión por fecha de actualización que 
 - El reto dura 7 días desde que se activa. Solo puede haber un reto activo a la vez.
 - Si lo completas a tiempo, recuperas **1 vida**, sin pasar de 3.
 - Si no lo completas, no pasa nada más: sigues con las vidas que tenías y puedes intentar otro reto la semana siguiente.
-- **La app elige el reto automáticamente.** El reto refuerza un hábito que ya tienes, añadiéndole una tarea relacionada.
+- **La app elige el reto automáticamente** entre las recomendaciones del corcho 📌 Éxitos (ver sección 14).
 
 **Cómo elige el reto**
-1. Toma tus hábitos de la última carta y da prioridad a los que marcaste ❌ o 🟡.
-2. Elige uno de esos hábitos y lo combina con una plantilla según su recurso.
-3. Muestra el reto con el botón "Aceptar reto". Se puede pedir otro reto una vez ("🔄 Otro reto").
-
-Plantillas de ejemplo (van en `data.js` y se pueden ampliar):
-
-| Recurso | Plantilla | Ejemplo con el hábito "Leer 20 min" |
-|---|---|---|
-| 🧠 Conocimientos | Lee un artículo sobre {tema} y explícaselo a {pareja} en 1 minuto | Lee un artículo sobre un libro y explícaselo a Diego en 1 minuto |
-| 💻 Habilidades | Practica {hábito} 2 veces extra y enséñale a {pareja} lo que hiciste | Practica 2 veces extra y enséñale a Diego lo que hiciste |
-| 🏆 Experiencia | Haz {hábito} con {pareja} una vez esta semana | Lee 20 min junto a Diego una vez esta semana |
-| ⏳ Tiempo | Haz {hábito} 3 días seguidos a la misma hora | Lee 20 min 3 días seguidos a la misma hora |
-| 🤝 Contactos | Comparte con alguien lo que aprendiste con {hábito} | Recomienda a alguien lo que estás leyendo |
-| 💰 Dinero | Registra tus gastos de {hábito} y propón un ahorro a {pareja} | Revisa cuánto gastas en libros y propón un ahorro |
+1. Toma las recomendaciones de 📌 Éxitos que todavía no has hecho.
+2. Da prioridad a las que subió tu pareja.
+3. Se puede pedir otro reto una vez. Si no queda ninguna sin hacer, hay que subir otra.
 
 **Cómo se completa**
 - El reto se completa cuando **la pareja confirma** que lo hiciste (por ejemplo, que te escuchó explicar el artículo). Así el reto incluye a los dos.
@@ -484,3 +473,23 @@ Ninguna. Todas las decisiones están en la sección 11.
 - Nuevo recurso 💞 Relación.
 - La equivalencia de una sugerencia la propone siempre quien recibe la solicitud, y la aprueba quien la envió.
 - Los hábitos de ⏳ Tiempo tienen temporizador en el Centro de mando. Al terminar suena una alarma y se marca el día.
+
+## 14. Corcho de Éxitos, hogar, perfil e icono
+
+### 📌 Éxitos (pestaña Hábitos)
+- Cada recomendación tiene título, tipo (leer, ver, escuchar, hacer), minutos y un enlace `https://` (Substack, YouTube o PDF). No se suben archivos.
+- Todas son de la categoría ⏳ Tiempo.
+- Subir da 10 XP (máximo 3 con premio por semana). Hacerla da 20 XP y +1 Tiempo, una vez por persona.
+- Se puede usar el temporizador (al terminar la marca como hecha) o pulsar "La hice". Solo quien la subió puede quitarla.
+- Datos en `S.rc`, sincronizados con Firebase.
+
+### Tareas del hogar (sustituye la regla anterior)
+- Añadir una tarea da 2 puntos de limpieza y **0 XP**. Completarla da 3 puntos y 5 XP.
+- Se puede editar el nombre y quién la hace. El XP ya ganado se conserva.
+- Al sincronizar, se recupera el XP de limpieza que falte según el registro de tareas.
+
+### Perfil del Centro de mando
+- Muestra todas las misiones activas agrupadas por recurso, con el XP pendiente de cada una, el subtotal y el total.
+
+### Icono
+- `favicon.png` y `apple-touch-icon.png` en la raíz, en pixel art basado en el logo.
