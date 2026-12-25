@@ -587,16 +587,19 @@ function renderKeep(){const y=scrollY;render();scrollTo(0,y)}
 const GK="lifequest.v2.gift";
 let gDrag=null,gMoved=false;
 function giftPos(){try{return JSON.parse(localStorage.getItem(GK))}catch(e){return null}}
-function placeGift(){const g=$("gift");if(!g||g.hidden)return;const p=giftPos()||{x:.97,y:.8},W=innerWidth-g.offsetWidth,H=innerHeight-g.offsetHeight;
- g.style.left=Math.max(0,Math.min(W,p.x*W))+"px";g.style.top=Math.max(0,Math.min(H,p.y*H))+"px"}
+/* Zona donde puede estar la burbuja: toda la pantalla menos un margen de 8 px y, en el móvil, la barra de abajo. */
+function gBox(g){const b=$("bnav"),bh=b&&b.offsetHeight?b.offsetHeight:0,M=8;return{x0:M,y0:M,x1:Math.max(M,innerWidth-g.offsetWidth-M),y1:Math.max(M,innerHeight-g.offsetHeight-bh-M)}}
+function gClamp(g,x,y){const z=gBox(g);g.style.left=Math.max(z.x0,Math.min(z.x1,x))+"px";g.style.top=Math.max(z.y0,Math.min(z.y1,y))+"px"}
+/* Por defecto: a la derecha, abajo (encima de la barra en el móvil). */
+function placeGift(){const g=$("gift");if(!g||g.hidden)return;const p=giftPos()||{x:1,y:1},z=gBox(g);gClamp(g,z.x0+p.x*(z.x1-z.x0),z.y0+p.y*(z.y1-z.y0))}
 function updateGift(){const g=$("gift");if(!g)return;const k=me();g.hidden=!k;if(!k)return;const p=S.p[k],ok=canSpin(p),full=fzLive(p).length>=FZ_MAX;
  g.classList.toggle("ready",ok);$("giftT").textContent=ok?"¡Gira!":full?"❄️ "+FZ_MAX:hLeft(spinLeft(p));
  g.setAttribute("aria-label",ok?"Ruleta del regalo: giro disponible":"Ruleta del regalo");placeGift()}
 function initGift(){const g=$("gift");if(!g)return;
  g.addEventListener("pointerdown",e=>{gDrag={sx:e.clientX,sy:e.clientY,ox:g.offsetLeft,oy:g.offsetTop};gMoved=false;g.setPointerCapture(e.pointerId)});
  g.addEventListener("pointermove",e=>{if(!gDrag)return;const dx=e.clientX-gDrag.sx,dy=e.clientY-gDrag.sy;if(Math.abs(dx)+Math.abs(dy)>6)gMoved=true;if(!gMoved)return;
-  const W=innerWidth-g.offsetWidth,H=innerHeight-g.offsetHeight;g.style.left=Math.max(0,Math.min(W,gDrag.ox+dx))+"px";g.style.top=Math.max(0,Math.min(H,gDrag.oy+dy))+"px"});
- const end=()=>{if(!gDrag)return;gDrag=null;if(gMoved){const W=Math.max(1,innerWidth-g.offsetWidth),H=Math.max(1,innerHeight-g.offsetHeight);try{localStorage.setItem(GK,JSON.stringify({x:g.offsetLeft/W,y:g.offsetTop/H}))}catch(e){}}};
+  gClamp(g,gDrag.ox+dx,gDrag.oy+dy)});
+ const end=()=>{if(!gDrag)return;gDrag=null;if(gMoved){const z=gBox(g);try{localStorage.setItem(GK,JSON.stringify({x:(g.offsetLeft-z.x0)/Math.max(1,z.x1-z.x0),y:(g.offsetTop-z.y0)/Math.max(1,z.y1-z.y0)}))}catch(e){}}};
  g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end);
  g.addEventListener("click",e=>{if(gMoved){gMoved=false;e.preventDefault();return}openWheel()});
  addEventListener("resize",placeGift);updateGift()}
@@ -676,9 +679,27 @@ function render(){
  const dead=["vero","diego"].find(k=>S.p[k].pen);
  const o=$("over");
  if(dead){o.style.display="flex";o.firstElementChild.innerHTML=`<h1 style="color:var(--bad)">Pantalla de castigo</h1><p>${NM[dead]} se quedó sin vidas. Vuelve al <b>Nivel 1</b> con 0 XP y 3 vidas nuevas.</p><div class="card"><b>Castigo acordado</b><p>${esc(S.punish[dead])}</p></div><p class="mut sm">Las misiones completadas y los recursos se conservan. Cuando se cumpla el castigo, pulsa el botón para seguir jugando.</p><button class="b" onclick="clearPunish('${dead}')">Castigo cumplido</button>`}else o.style.display="none";
- updateGift();
+ renderBNav();updateGift();
  if(JUST.length)toast("🔓 ¡Desbloqueado: "+JUST.map(id=>UNLOCKS[id].name).join(", ")+"!");
- window.scrollTo(0,0)}
+ /* Solo se vuelve arriba al cambiar de pestaña: marcar algo no hace saltar la página. */
+ if(tab!==lastTab){window.scrollTo(0,0);lastTab=tab}}
+let lastTab=null;
+
+/* ================= BARRA DE ABAJO (MÓVIL) =================
+   En pantallas pequeñas las pestañas principales van abajo, como en una app.
+   El resto (Sugerencias, Timeline, Proyectos, Economía, Ajustes, Tutorial) está en "☰ Más". */
+const BNAV=[["dash","🏠","Inicio"],["hab","✅","Hábitos"],["camp","🎯","Misiones"],["hogar","🧹","Hogar"]];
+const MORE=["sug","time","fut","eco","cfg"];
+const habBadge=k=>k?(cdPending(k)?1:0)+rtToConfirm(k).length:0;
+function renderBNav(){const b=$("bnav");if(!b)return;const k=me(),more=!BNAV.some(x=>x[0]==tab),hb=habBadge(k),sg=k?sgPending(k):0;
+ b.innerHTML=BNAV.map(([t,i,l])=>`<button class="${tab==t?"on":""}" onclick="tab='${t}';render()" aria-current="${tab==t?"page":"false"}"><i aria-hidden="true">${i}</i><span>${l}</span>${t=="hab"&&hb?`<b class="bdg">${hb}</b>`:""}</button>`).join("")+
+ `<button class="${more?"on":""}" onclick="openMore()" aria-haspopup="dialog"><i aria-hidden="true">☰</i><span>Más</span>${sg?`<b class="bdg">${sg}</b>`:""}</button>`}
+function openMore(){const k=me(),m=$("mm");
+ const it=MORE.map(t=>{const x=TABS.find(y=>y[0]==t),u=x[2],lk=u&&!UNLOCKS[u].cond(),n=t=="sug"&&k?sgPending(k):0;
+  return `<button class="more-i ${tab==t?"on":""}" onclick="closeMission();tab='${t}';render()">${x[1]}${n?` <b class="bdg">${n}</b>`:""}${lk?' <span class="lk">🔒</span>':""}</button>`}).join("");
+ m.firstElementChild.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">☰ Más</h2><button class="b s" onclick="closeMission()" aria-label="Cerrar">✕</button></div>
+ <div class="more-l">${it}<button class="more-i" onclick="closeMission();openTut()">❓ Tutorial</button><button class="more-i" onclick="closeMission();saveSend()">💾 Guardar ahora</button></div>`;
+ m.style.display="flex"}
 
 /* ================= HOGAR ================= */
 const HG_ADD={cp:2,xp:5},HG_DONE={cp:3,xp:5},HG_GOAL=10,HG_KIT="img/cocina.png";
@@ -745,7 +766,7 @@ function vHogar(){const k=me()||"vero",p=S.p[k],c=hgCalc(),ls=hgList(),pe=ls.fil
  const who=[["A","Ambos"],["V","Vero"],["D","Diego"]];
  return `<div class="hg"><div>
  <div class="card"><div class="kick2">📋 TAREAS DEL HOGAR · ${pe.length} pendientes</div><div class="sm mut">¿Quién?</div><div class="hg-who">${who.map(([a,l])=>`<button data-w="${a}" class="${hgWho==a?"on":""}" onclick="hgSetWho('${a}')">${l}</button>`).join("")}</div>
- <div class="hg-row"><input id="hgTx" placeholder="Nueva tarea de hogar…" maxlength="80" onkeydown="if(event.key==='Enter')hgAddTx()"><button class="b s" onclick="hgAddTx()">Agregar ➕</button></div>
+ <div class="hg-row"><input type="text" id="hgTx" placeholder="Nueva tarea de hogar…" maxlength="80" onkeydown="if(event.key==='Enter')hgAddTx()"><button class="b s" onclick="hgAddTx()">Agregar ➕</button></div>
  <div style="margin-top:8px">${ls.length?ls.slice().sort((a,b)=>a.dn-b.dn||a.a-b.a).map(hgTask).join(""):'<div class="sm mut">Aún no hay tareas. ¡Elige una idea!</div>'}</div></div>
  <div class="card"><div class="kick2">RECOMPENSAS</div><div class="sm"><b>Por agregar una tarea:</b><br>+${HG_ADD.cp} 🧹 limpieza · +${HG_ADD.xp} ⭐ XP Hogar</div><div class="sm" style="margin-top:6px"><b>Por completarla:</b><br>+${HG_DONE.cp} 🧹 limpieza · +${HG_DONE.xp} ⭐ XP Hogar</div></div>
  <div class="card hg-ideas"><div class="kick2">💡 IDEAS DE TAREAS DE HOGAR</div><div class="sm mut">Toca una idea para convertirla en tarea (se asigna según «¿Quién?»).</div>${HG_IDEAS.map((x,i)=>`<button class="hg-idea" onclick="hgIdea(${i})"><span>${x[0]} ${x[1]}</span><b>➕</b></button>`).join("")}</div>
@@ -763,7 +784,9 @@ const DEF={url:"",room:""};
 function sy(){try{return JSON.parse(localStorage.getItem(SYK))||DEF}catch(e){return DEF}}
 function dbu(){const c=sy();return c.url&&c.room?c.url+"/rooms/"+c.room+".json":null}
 const newRoom=()=>{const a=new Uint8Array(9);crypto.getRandomValues(a);return"vd-"+Array.from(a,b=>"abcdefghijkmnpqrstuvwxyz23456789"[b%32]).join("")};
-function status(t,bad){const e=$("sync");if(e){e.textContent=t+" ▾";e.style.color=bad?"var(--bad)":""}}
+/* Botón de sincronización: en el móvil solo se ve ☁️ con un punto de color (verde = sincronizado, rojo = error, gris = sin conectar). */
+function status(t,bad){const e=$("sync");if(!e)return;const x=String(t).replace(/^☁️\s*/,""),st=bad?"bad":/^sincronizado/.test(x)?"ok":/sincronizando/.test(x)?"busy":"off";
+ e.innerHTML=`<span aria-hidden="true">☁️</span><i class="sy-dot ${st}" aria-hidden="true"></i><span class="sy-t">${esc(x)} ▾</span>`;e.title="Sincronización: "+x;e.setAttribute("aria-label","Sincronización: "+x);e.style.color=bad?"var(--bad)":""}
 function openSync(){const p=$("syp");
  p.innerHTML=`<h3 style="margin:0 0 4px">☁️ Sincronización automática</h3><div class="sm mut">Vero y Diego ven el mismo progreso casi en tiempo real. Se guarda solo.</div>
  <label>URL de Firebase Realtime Database</label><input type="text" id="sy_u" value="${esc(sy().url||"")}" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com">
