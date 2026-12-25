@@ -297,7 +297,7 @@ function cfgCard(k){const p=S.p[k],mine=k==me(),v=cfgNow(k),dis=mine?"":"disable
 function vCfg(){const lg=Object.values(S.lg).sort((a,b)=>b.t-a.t);
  return cover("home","Panel de configuración","Corrige tus valores. Tu pareja ve cada cambio en el historial")+
  `<div class="grid">${["vero","diego"].map(cfgCard).join("")}</div>
- <div class="row" style="margin-top:14px"><button class="b" onclick="saveCfg()">Guardar mis ajustes</button><button class="b s" onclick="exportJ()">Exportar JSON</button><label class="b s" style="margin:0;cursor:pointer">Importar JSON<input type="file" accept=".json" hidden onchange="importJ(this)"></label></div><div id="msg" class="sm mut" style="margin-top:8px"></div>
+ <div class="row" style="margin-top:14px"><button class="b" onclick="saveCfg()">Guardar mis ajustes</button></div><div id="msg" class="sm mut" style="margin-top:8px"></div>
  <div class="card" style="margin-top:14px"><h3>📜 Historial de cambios manuales</h3>${lg.length?lg.slice(0,30).map(x=>`<div class="pcm2"><span>${lgTxt(x)}</span><span class="mut sm">${fecha(x.t)}</span></div>`).join(""):'<div class="sm mut">Todavía no hay cambios manuales.</div>'}</div>`}
 function saveCfg(){const k=me();if(!k)return;const old=cfgNow(k),nw={};
  for(const[f,,ty]of CFG_F){const e=$(k+"_"+f);nw[f]=ty=="n"?Math.max(0,f=="sal2"?parseFloat(e.value)||0:parseInt(e.value)||0):e.value.trim()}
@@ -311,8 +311,6 @@ function saveCfg(){const k=me();if(!k)return;const old=cfgNow(k),nw={};
  if(ch.includes("pu")){S.punish[k]=nw.pu;S.punt=Date.now()}
  if(p.hearts<=0)wipeOut(k);
  save([k]);render();toast("Ajustes guardados ✔")}
-function exportJ(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));a.download="state.json";a.click()}
-function importJ(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const s=JSON.parse(t);if(!s.p)throw 0;const r=S.role;S=s;S.role=r;S.tt={};S.pt={};S.cm=S.cm||{};S.ov=S.ov||{};S.sg=S.sg||{};S.tl=S.tl||{};S.lg=S.lg||{};S.hb=S.hb||{};S.cd=S.cd||{};S.rt=S.rt||{};seedProj();const n=Date.now();for(const id in(s.tasks||{}))S.tt[id]=n;S.punt=n;save(["vero","diego"]);render()}catch(e){alert("El archivo no es un estado válido de Life Quest.")}})}
 
 /* ===== Sugerencias entre Vero y Diego =====
    Solicitada -> En revisión / equivalencia -> Aprobada (se convierten en misiones normales de S.cm) */

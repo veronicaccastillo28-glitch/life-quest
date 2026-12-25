@@ -121,7 +121,7 @@ Todas visibles desde el primer día. **No hay desbloqueos por nivel.**
 | 🏠 Hogar | Tareas de casa |
 | 💗 Sugerencias | Propuestas entre Vero y Diego |
 | ⏳ Timeline | Hitos por mes |
-| ⚙️ Ajustes | Cuotas, castigo, sincronización, exportar/importar |
+| ⚙️ Ajustes | Cuotas, castigo, sueldo e historial de cambios |
 
 Desbloqueos que se mantienen, por fecha o por sueldo (no dependen del nivel):
 - **Empresa de papá:** activa desde ya, porque el proyecto ya empezó. En el archivo actual estaba bloqueada hasta 2027-01.
@@ -439,7 +439,6 @@ Como al llegar a 0 vidas se vuelve al nivel 1, perder todo también devuelve la 
 - [x] El tutorial se abre solo la primera vez y se puede abrir con el botón.
 - [x] Todas las pestañas de la sección 5 se ven desde el nivel 1.
 - [x] Al abrir la versión nueva por primera vez, los dos están en nivel 1, con 0 XP y 3 vidas.
-- [ ] Exportar JSON e Importar JSON siguen funcionando como copia de seguridad dentro de la versión nueva.
 - [ ] El archivo publicado no contiene URLs ni tokens de servicios.
 
 ## 11. Decisiones tomadas
@@ -470,6 +469,7 @@ Como al llegar a 0 vidas se vuelve al nivel 1, perder todo también devuelve la 
 | Castigo | Solo al llegar a 0 vidas, junto con volver al nivel 1 |
 | Ruleta | Tope de 85%, máximo 3 congeladores, cada uno vence a los 21 días con cuenta regresiva |
 | Canción en la tarjeta | Reproductor de Spotify dentro y botón "Escuchar en Spotify" |
+| Exportar / importar JSON | Se elimina. Los datos se guardan en el navegador de cada móvil y en Firebase |
 | Datos al empezar | Todo a cero: nivel 1, 0 XP, 3 vidas, sin datos de la versión anterior |
 | Plantillas del reto | Aprobadas como están en la sección 7 |
 | Proyectos futuros | Solo la empresa de papá (activa) y la tarjeta bloqueada del PUDO 2029 |

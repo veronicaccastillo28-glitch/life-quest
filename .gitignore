@@ -1,7 +1,3 @@
 # Versión anterior: contiene la dirección y la sala de Firebase. Nunca se sube.
 Life Quest.html
 _original/
-
-# Copias de datos exportadas desde la app
-state.json
-*.json
