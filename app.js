@@ -1,0 +1,527 @@
+/* ================= LIFE QUEST · LÓGICA DEL JUEGO =================
+   El contenido editable (misiones fijas, fondo, ideas del hogar...) está en data.js. */
+const BG="img/fondo.png";
+document.documentElement.style.setProperty("--scene","url('"+BG+"')");
+
+/* ================= ESTADO ================= */
+/* v2: versión nueva que empieza de cero. No lee los datos guardados por la versión anterior (lifequest.v1). */
+const KEY="lifequest.v2";
+const newP=()=>({hearts:3,xp:0,monthXP:0,quota:150,missed:0,res:{dinero:0,tiempo:0,conocimientos:0,habilidades:0,contactos:0,experiencia:0},fund:0,side:{phone:0,upg:0},salaryFrom:"",salary:0});
+let S=load(),tab="dash";
+function ym(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){s.tt=s.tt||{};s.cm=s.cm||{};s.ov=s.ov||{};s.sg=s.sg||{};s.tl=s.tl||{};s.pt=s.pt||{};s.punt=s.punt||0;s.hg=s.hg||{};s.hgs=s.hgs||Date.now();return s}}catch(e){}
+ return{role:null,p:{vero:newP(),diego:newP()},tasks:{},cm:{},ov:{},sg:{},tl:{},tt:{},pt:{},punt:0,hg:{},hgs:Date.now(),month:ym(),punish:{vero:"Cena preparada por quien falló + 1 semana de tareas del hogar.",diego:"Cena preparada por quien falló + 1 semana de tareas del hogar."},updated:0}}
+function save(keys){const t=Date.now();S.updated=t;for(const k of(keys||(S.role?[S.role]:[])))S.pt[k]=t;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(dbu()){clearTimeout(syT);syT=setTimeout(()=>syncNow(),1500)}}
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const lvl=p=>Math.floor(p.xp/250)+1;
+const allTasks=()=>[...QUESTS.flatMap(q=>q.tasks.map(tkO).filter(Boolean)),...Object.values(S.cm).filter(m=>!m.del).flatMap(cmTasks)];
+const fundTotal=s=>s.p.vero.fund+s.p.diego.fund;
+const me=()=>S.role;
+
+/* Cierre automático de mes: resta corazón si no se llegó a la cuota */
+function rollMonths(){let c=0;while(S.month<ym()&&c++<60){
+ if(S.month>="2026-11")for(const k of["vero","diego"]){const p=S.p[k];if(p.monthXP<p.quota){p.hearts=Math.max(0,p.hearts-1);p.missed++}p.monthXP=0}
+ else for(const k of["vero","diego"])S.p[k].monthXP=0;
+ const [y,m]=S.month.split("-").map(Number);S.month=ym(new Date(y,m,1))}save(["vero","diego"])}
+
+function toggle(id,xp,rk){const k=me();if(!k)return;
+  if(rk=="dinero"&&moneyLocked(k)){toast("Misión de dinero bloqueada hasta tu mes de salario.",1);render();return}
+  const cm0=S.cm[String(id).split("_")[0]];if(cm0&&cm0.proj&&!UNLOCKS[cm0.proj].cond()){toast("Este proyecto todavía está bloqueado.",1);render();return}
+ const p=S.p[k];
+ const on=!S.tasks[id];S.tasks[id]=on;S.tt[id]=Date.now();const sg=on?1:-1;
+ p.xp=Math.max(0,p.xp+sg*xp);p.monthXP=Math.max(0,p.monthXP+sg*xp);
+ if(rk)p.res[rk]=Math.max(0,p.res[rk]+sg);save();render()}
+
+/* ================= VISTAS ================= */
+/* ===== Sistema de desbloqueos reutilizable =====
+   Cada elemento: nombre, icono, fecha (opcional), condición, descripción, razón, frase y progreso.
+   Cuando cond() pasa a true el elemento se marca como desbloqueado solo, sin tocar código. */
+const MESES=["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SEPTIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"];
+const DIAS=["DOMINGO","LUNES","MARTES","MIÉRCOLES","JUEVES","VIERNES","SÁBADO"];
+const mesTxt=v=>{const[y,m]=v.split("-").map(Number);return MESES[m-1]+" "+y};
+const mStart=v=>{const[y,m]=v.split("-").map(Number);return new Date(y,m-1,1)};
+const CAMP_START="2026-11";
+const dateProg=to=>{const a=mStart(CAMP_START).getTime(),b=mStart(to).getTime();return Math.max(0,Math.min(99,(Date.now()-a)/(b-a)*100))};
+const anySalary=()=>!moneyLocked("vero")||!moneyLocked("diego");
+const UNLOCKS={
+ /* La empresa de papá ya empezó: siempre activa. */
+ fam:{icon:"🚛",name:"Empresa de transporte de papá",
+  desc:"Misiones para documentar, entender y mejorar la empresa familiar antes de construir la nuestra.",
+  quote:"Estoy construyendo conocimiento antes de construir la empresa.",
+  cond:()=>true,prog:()=>100},
+ pudo:{icon:"🚚",name:"Proyecto logístico PUDO",date:PUDO_FROM,
+  desc:"Nuestro propio proyecto logístico. Todavía no está definido: empieza en 2029.",
+  reason:"Primero aprendemos con la empresa de papá. El proyecto se definirá más adelante.",
+  quote:"Este proyecto existe, pero todavía no es el momento de jugar esta misión.",
+  cond:()=>ym()>=PUDO_FROM,prog:()=>dateProg(PUDO_FROM)},
+ eco:{icon:"💰",name:"Economía",fem:true,condText:"Registrar el primer sueldo.",
+  desc:"Se desbloquea cuando registres tu primer sueldo.",
+  reason:"La economía todavía no comienza porque todavía no tenemos ingresos que gestionar.",
+  quote:"Cuando empieces a generar ingresos, desbloquearás el sistema económico.",
+  cond:anySalary,prog:()=>0}
+};
+const SEENK="lifequest.v2.seen";let JUST=[];
+function readSeen(){try{return JSON.parse(localStorage.getItem(SEENK))}catch(e){return null}}
+function checkUnlocks(){let seen=readSeen();const first=!seen;seen=seen||{};const nw=[];
+ for(const id in UNLOCKS){if(UNLOCKS[id].cond()){if(!seen[id]){seen[id]=1;if(!first)nw.push(id)}}else delete seen[id]}
+ try{localStorage.setItem(SEENK,JSON.stringify(seen))}catch(e){}return nw}
+const pendingUnlock=()=>{const x=readSeen();return!!x&&Object.keys(UNLOCKS).some(id=>UNLOCKS[id].cond()&&!x[id])};
+setInterval(()=>{if(pendingUnlock())render()},60000);
+const TABS=[["dash","🏠 Centro de mando"],["camp","🎯 Misiones"],["sug","💗 Sugerencias"],["time","⏳ Timeline"],["hogar","🏠 Hogar"],["cfg","⚙️ Ajustes"],["fut","🚀 Proyectos futuros"],["eco","💰 Economía","eco"]];
+function lockCard(id,extra){const u=UNLOCKS[id],open=u.cond(),pr=Math.round(u.prog());
+ const st=open?"🔓 DESBLOQUEAD"+(u.fem?"A":"O"):"🔒 BLOQUEAD"+(u.fem?"A":"O");
+ return `<div class="card lockc ${open?"open":""} ${JUST.includes(id)?"just":""}"><div class="ic">${open?"🔓":"🔒"}</div>
+ <div class="kick2" style="margin:8px 0 6px">${u.icon} ${u.name.toUpperCase()}</div><div><span class="st ${open?"on":"off"}">${st}</span></div>
+ <div class="lcrow">${u.desc}</div>
+ ${open?"":`<div class="lcrow"><b>${u.date?"Se desbloquea:":"Condición:"}</b> ${u.date?mesTxt(u.date):u.condText}</div><div class="lcrow"><b>Razón:</b> ${u.reason}</div>
+ ${u.date?`<div class="sm mut">Progreso hacia desbloqueo</div><div class="bar g"><i style="width:${pr}%"></i></div><b>${pr}%</b>`:""}`}
+ <div class="quote">“${u.quote}”</div>${extra||""}</div>`}
+function cover(img,title,sub,big,kick){return `<div class="hero2${big?" big":""}"><h1>${title}</h1>${sub?`<div class="sub">${sub}</div>`:""}${kick?`<div class="kick">${kick}</div>`:""}</div>`}
+function taskRow(t,ro){const on=S.tasks[t[0]];const lock=ro||(t[2]=="V"&&me()!="vero")||(t[2]=="D"&&me()!="diego");const o=t[2]=="A"?"Ambos":t[2]=="V"?"Vero":"Diego";
+ return `<label class="task ${on?"done":""}"><input type="checkbox" ${on?"checked":""} ${lock?`disabled title="${ro?"Bloqueada hasta tu mes de salario":"Misión de otra persona"}"`:""} onchange="toggle('${t[0]}',${t[3]},'${t[4]}')"><span>${t[1]} <span class="tag">${o}</span><span class="tag">+${t[3]} XP</span></span></label>`}
+function hearts(p){return `<span class="hearts" aria-label="${p.hearts} vidas">${"♥".repeat(p.hearts)}<span class="x">${"♥".repeat(3-p.hearts)}</span></span>`}
+/* ================= PERSONAJES (pixel art) ================= */
+const NM={vero:"Vero",diego:"Diego"};
+const SPR={
+ vero:{pal:{a:"#5a321f",b:"#8a5333",c:"#37190f",d:"#f6c29b",e:"#dc9b72",f:"#ffffff",g:"#2a1a14",h:"#ee9a86",i:"#b8473f",j:"#5b7fcb",k:"#3a5aa0",l:"#2a4380"},
+  rows:["......aaaa......", "....aaaaaaaa....", "...aabbbaaaaa...", "...aaaaabbaaa...", "..aaaaaaaaaaca..", "..aaaaaddddaca..", "..aaadddddedca..", "..aaadfddfedca..", "..aaadgddgedca..", "..aaaheddehaca..", "..aaaddiideaaa..", "..aaaaddddaaaa..", "..jjjkddddklll..", "..jjjkkddkklll..", "..jjjkkdkkklll..", "..jjjkkkkkklll.."]},
+ diego:{pal:{a:"#80512d",b:"#b0804a",c:"#573318",d:"#dc9b72",e:"#f6c29b",f:"#ffffff",g:"#2a1a14",h:"#ee9a86",i:"#b8473f",j:"#c0cbda",k:"#eef3f9"},
+  rows:["......aaaa......", "....abbbbaaa....", "...aabbbbaaaa...", "...abbaaaacca...", "...cbbaaaaccc...", "...cbbaaaaccc...", "...caccaacccc...", "...deefaafded...", "...deegeegded...", ".....hdeedh.....", ".....eeiied.....", "......eeee......", "..fffjeeeejjjj..", "..fffkkeekkjjj..", "..fffkkekkkjjj..", "..fffkkkkkkjjj.."]}};
+function sprite(k){const {pal,rows}=SPR[k];let r="";rows.forEach((row,y)=>{let x=0;while(x<row.length){const c=row[x];if(c=="."){x++;continue}let n=1;while(row[x+n]==c)n++;r+=`<rect x="${x}" y="${y}" width="${n}" height="1" fill="${pal[c]}"/>`;x+=n}});return r}
+function avatar(k){return `<svg viewBox="0 0 56 64" aria-hidden="true"><polygon class="hxo" points="28,2 54,17 54,47 28,62 2,47 2,17" fill="#101822" stroke-width="3.5"/><g clip-path="url(#hxc)"><svg x="10" y="18" width="36" height="36" viewBox="0 0 16 16" shape-rendering="crispEdges">${sprite(k)}</svg></g></svg>`}
+const LOGO='<svg class="lg" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 57 17.5v29L32 61 7 46.5v-29z" fill="#161e27" stroke="#f2b134" stroke-width="3"/><path d="M32 14c-8 0-13 6-13 12.5C19 36 32 50 32 50s13-14 13-23.5C45 20 40 14 32 14z" fill="#4aa3df"/><circle cx="32" cy="26" r="5.5" fill="#0d1218"/><path d="M16 52l9-6 7 4 9-7 7 3" fill="none" stroke="#f2b134" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function charsHTML(){return["vero","diego"].map(k=>`<button class="ch ${me()==k?"on":""}" onclick="setRole('${k}')" aria-pressed="${me()==k}" title="Jugar como ${NM[k]}">${avatar(k)}<span>${NM[k]}</span></button>`).join("")}
+function roleHTML(){const sub={vero:"Operaciones y negocio",diego:"Software y plataforma"};
+ return `<div class="hero2 big">${LOGO}<h1>Elige tu personaje</h1><div class="sub">¿Quién juega ahora?</div><div class="kick">Vero &amp; Diego · Campaña 2026–2028</div></div>
+ <div class="pick">${["vero","diego"].map(k=>{const p=S.p[k];return `<button class="pcard" onclick="setRole('${k}')">${avatar(k)}<h2>${NM[k].toUpperCase()}</h2><div class="mut">${sub[k]}</div><div style="margin:8px 0">${hearts(p)}</div><div class="sm">Nivel ${lvl(p)} · ${p.xp} XP</div><span class="b go">¡Jugar como ${NM[k]}!</span></button>`}).join("")}</div>`}
+/* ===== Centro de mando (HUD) ===== */
+function availTasks(k){const out=[],L=k=="vero"?"V":"D";
+ QUESTS.forEach(q=>{if(q.id=="caracas"||q.id==k)q.tasks.map(tkO).filter(Boolean).forEach(t=>out.push(t))});
+ Object.values(S.cm).filter(m=>!m.del&&m.steps).forEach(m=>{if(m.proj&&!UNLOCKS[m.proj].cond())return;cmTasks(m).forEach(t=>out.push(t))});
+ return out.filter(t=>(t[2]=="A"||t[2]==L)&&!(t[4]=="dinero"&&moneyLocked(k)))}
+const pendingFor=k=>availTasks(k).filter(t=>!S.tasks[t[0]]);
+function weekKey(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return x.getTime()}
+function streakWeeks(){const ws=new Set(allTasks().filter(t=>S.tasks[t[0]]&&S.tt[t[0]]).map(t=>weekKey(S.tt[t[0]])));
+ const prev=w=>{const d=new Date(w);d.setDate(d.getDate()-7);return weekKey(d)};let w=weekKey(Date.now()),c=0;if(!ws.has(w))w=prev(w);while(ws.has(w)){c++;w=prev(w)}return c}
+/* ===== Centro de mando = Oficina =====
+   Etapas de la oficina: para ampliarla en el futuro, añade al final de OFFICES un objeto
+   { min:<nivel mínimo>, name:"...", img:"<png>", hot:{vero:"<puntos svg>",diego:"<puntos svg>"} } (orden ascendente por nivel).
+   La etapa mostrada sale del nivel del personaje activo (lvl), sin tocar el sistema de niveles. `hot` son las zonas clicables de cada computadora (viewBox 176x150). */
+const OFFICES=[{min:1,name:"Oficina inicial",img:"img/oficina.png",hot:{vero:"55.0,56.5 45.0,61.5 45.0,55.0 55.0,50.0",diego:"121.0,56.5 131.0,61.5 131.0,55.0 121.0,50.0"}}];
+function officeFor(k){const l=lvl(S.p[k]);let o=OFFICES[0];OFFICES.forEach(x=>{if(l>=x.min)o=x});return o}
+function profileHud(k){const p=S.p[k],act=pendingFor(k),pct=Math.min(100,p.monthXP/p.quota*100),into=p.xp%250;
+ return `<div class="card of-prof"><div class="kick2">👤 PERFIL</div>
+ <div class="pbig">${avatar(k)}<div><h2>${NM[k].toUpperCase()}</h2>${hearts(p)}</div></div>
+ <div class="of-lv"><span class="lvb">NV ${lvl(p)}</span><div class="of-lvbar"><div class="bar"><i style="width:${into/2.5}%"></i></div><div class="sm mut">${into}/250 XP al Nivel ${lvl(p)+1}</div></div></div>
+ <div class="sec">⭐ XP del mes</div><div class="bar g"><i style="width:${pct}%"></i></div><div class="sm mut">${p.monthXP}/${p.quota} XP</div>
+ <div class="sec">Recursos</div><div class="rgrid">${Object.entries(RES).map(([r,l])=>`<div class="rt" title="${esc(l)}"><i>${l.split(" ")[0]}</i><b>${r=="dinero"?"$"+p.res[r]:p.res[r]}</b></div>`).join("")}</div>
+ <div class="sec">⚔️ Misiones activas · ${act.length}</div>${act.slice(0,3).map(t=>`<div class="sm ml">▸ ${esc(t[1])}</div>`).join("")||'<div class="sm mut">Sin misiones pendientes.</div>'}</div>`}
+function dateHud(){const d=new Date();return `<div class="card of-date" aria-live="polite"><div class="hdm" id="hdMes">${MESES[d.getMonth()]} ${d.getFullYear()}</div><div class="hdd" id="hdDia">DÍA ${d.getDate()}</div><i class="hdw" id="hdDow">${DIAS[d.getDay()]}</i></div>`}
+function hotTip(e,c){const t=document.getElementById("hotTip");if(!t||c!==me())return;t.textContent="💻 Trabajo de "+NM[c];t.style.display="block";t.style.left=(e.clientX+16)+"px";t.style.top=(e.clientY-36)+"px"}
+function hotOff(){const t=document.getElementById("hotTip");if(t)t.style.display="none"}
+function vDash(){const k=me()||"vero",o=officeFor(k);
+ const hs=["vero","diego"].map(c=>c==k?`<polygon class="hs own" points="${o.hot[c]}" tabindex="0" role="button" aria-label="Abrir la computadora de ${NM[c]}" onclick="openPC('${c}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPC('${c}')}" onmousemove="hotTip(event,'${c}')" onmouseleave="hotOff()" onblur="hotOff()"/>`:`<polygon class="hs" points="${o.hot[c]}"/>`).join("");
+ return `<div class="of"><div class="of-l">${profileHud(k)}${hgPanel(k)}</div><div class="of-stage" data-office="${OFFICES.indexOf(o)}">${dateHud()}<div class="of-tag"><b>🏢 ${esc(o.name).toUpperCase()}</b><span class="sm mut">Crecerá al subir de nivel</span></div><div class="of-scene"><img class="of-img" src="${o.img}" alt="Oficina de Vero y Diego trabajando juntos"><svg class="of-hot" viewBox="0 0 176 150">${hs}</svg>${hgScene(k,HG_OFF)}</div><div class="cta"><button class="b" onclick="tab='camp';render()">¡A por mis misiones!</button></div><div id="hotTip"></div></div></div>`}
+/* ventana de computadora: Current Quest / Next Milestone */
+let pcK=null,pcT=0;
+/* Tarjeta "Current Level": nivel del personaje (sube cada 250 XP). */
+function lvlCard(p){const into=p.xp%250;return `<div class="pcc"><div class="pck">🗺️ CURRENT LEVEL</div><div class="pcn">NIVEL ${lvl(p)}</div><div class="bar"><i style="width:${into/2.5}%"></i></div><div class="sm mut">${into}/250 XP al Nivel ${lvl(p)+1}</div></div>`}
+function pcBody(k,t){const p=S.p[k];
+ if(t==0){const all=availTasks(k),pend=all.filter(x=>!S.tasks[x[0]]),q=pend[0],dn=all.length-pend.length;
+  return `<div class="pcq"><div class="pck">⚔️ CURRENT QUEST</div><h2>${q?esc(q[1]):"¡Todo al día! 🎉"}</h2><div class="sm mut">${q?"Tu próxima misión pendiente · +"+q[3]+" XP":"No tienes misiones pendientes. Crea una nueva en Misiones."}</div><div class="bar"><i style="width:${all.length?dn/all.length*100:0}%"></i></div><div class="sm mut">${dn}/${all.length} misiones completadas</div></div>
+  <div class="pcgrid">${lvlCard(p)}
+  <div class="pcc"><div class="pck">✨ MONTHLY XP</div><div class="pcn">${p.monthXP}<small>/${p.quota}</small></div><div class="bar g"><i style="width:${Math.min(100,p.monthXP/p.quota*100)}%"></i></div></div></div>
+  <div class="pck" style="margin-top:16px">PRÓXIMAS MISIONES · TUYAS Y COMPARTIDAS</div>${pend.slice(0,6).map(x=>`<div class="pct">▸ ${esc(x[1])}</div>`).join("")||'<div class="sm mut">Sin misiones pendientes.</div>'}`}
+ const now=ym(),up=tlItems(k).filter(x=>!x.dn&&x.d>=now),nm=up[0],tx=x=>esc((x.e||"")+" "+x.x);
+ return `<div class="pcq"><div class="pck">🏁 NEXT MILESTONE</div><h2>${nm?tx(nm):"—"}</h2><div class="sm mut">${nm?mesTxt(nm.d):"Añade hitos en la pestaña Timeline"}</div></div>
+ <div class="pcgrid"><div class="pcc"><div class="pck">⏳ DAYS UNTIL</div><div class="pcn">${nm?msDays(nm.d):"—"}</div><div class="sm mut">días para el siguiente hito</div></div>
+ ${lvlCard(p)}</div>
+ <div class="pck" style="margin-top:16px">PRÓXIMOS HITOS</div>${up.slice(0,5).map(x=>`<div class="pcm2"><span>${tx(x)}</span><span class="mut sm">${mesTxt(x.d)} · ${msDays(x.d)} d</span></div>`).join("")||'<div class="sm mut">Sin hitos pendientes.</div>'}`}
+function renderPC(){const k=pcK,T=["⚔️ Current Quest","🏁 Next Milestone"];
+ document.getElementById("pctabs").innerHTML=T.map((n,i)=>`<button class="${pcT==i?"on":""}" onclick="pcT=${i};renderPC()">${n}</button>`).join("");
+ document.getElementById("pcurl").textContent="🔒 lifequest://"+k+"/trabajo/"+(pcT?"next-milestone":"current-quest");
+ document.getElementById("pcbody").innerHTML=pcBody(k,pcT)}
+function openPC(k){if(k!==me())return;pcK=k;pcT=0;hotOff();renderPC();document.getElementById("pc").classList.add("on");const x=document.getElementById("pcx");x&&x.focus()}
+function closePC(){const e=document.getElementById("pc");e&&e.classList.remove("on")}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closePC()});
+setInterval(()=>{const m=document.getElementById("hdMes");if(!m)return;const d=new Date();m.textContent=MESES[d.getMonth()]+" "+d.getFullYear();document.getElementById("hdDia").textContent="DÍA "+d.getDate();document.getElementById("hdDow").textContent=DIAS[d.getDay()]},30000);
+function cmTasks(m){const o=m.owner=="vero"?"V":m.owner=="diego"?"D":"A";return m.steps.map((x,i)=>[m.id+"_"+i,x,o,Math.max(5,Math.round(m.xp/m.steps.length)),m.res])}
+const myMissions=o=>Object.values(S.cm).filter(m=>!m.del&&!m.proj&&m.owner==o&&m.steps).sort((a,b)=>(a.c||0)-(b.c||0));
+function cmCard(m,ro){const ts=cmTasks(m),d=ts.filter(t=>S.tasks[t[0]]).length;
+  return `<div class="mis"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(m.title)}${m.sug?` <span class="tag" style="color:#ff8fc2;border-color:#ff8fc2">💗 Sugerencia de ${NM[m.sugBy]}</span>`:""}</h3><span class="st ${d==ts.length?"fin":"on"}">${d==ts.length?"✔ Completada":d+"/"+ts.length}</span></div>
+  <div class="mut sm">${esc(m.why||"")}</div><div class="sm mut">${m.due?"Para "+esc(m.due)+" · ":""}${m.xp} XP${m.proj?" · "+(m.owner=="A"?"Ambos":NM[m.owner]):m.owner=="A"?" · de los dos":""}</div>
+  <div class="bar"><i style="width:${d/ts.length*100}%"></i></div>${ts.map(t=>taskRow(t,ro)).join("")}
+  <div class="row" style="margin-top:8px"><button class="b s" onclick="openMission('${m.id}')">✏️ Editar misión</button><button class="b s" onclick="delMission('${m.id}')">🗑️ Eliminar misión</button></div></div>`}
+let editId=null,editProj=null;
+function openMission(id,proj){const m=$("mm"),e=id?S.cm[id]:null;editId=e?id:null;editProj=e?e.proj||null:(proj||null);
+  const dn=!!e&&cmTasks(e).some(t=>S.tasks[t[0]]),xv=e?e.xp:120,fo=[[60,"Fácil · 60 XP"],[120,"Media · 120 XP"],[240,"Difícil · 240 XP"]];
+  if(!fo.some(o=>o[0]==xv))fo.push([xv,"Personalizada · "+xv+" XP"]);
+  m.firstElementChild.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${e?"Editar misión":"Nueva misión"}${editProj?" · Empresa de papá":""}</h2><button class="b s" onclick="closeMission()" aria-label="Cerrar">✕</button></div>
+  <div class="sm mut">${e?"Cambia lo que necesites y guarda.":"Responde estas preguntas y la misión aparece en tus misiones."}</div>
+  ${dn?'<div class="sm mut" style="margin-top:6px">Esta misión ya tiene pasos completados: no se puede cambiar su dificultad, categoría ni la cantidad de pasos.</div>':""}
+  <label>1. ¿Cómo se llama la misión?</label><input type="text" id="nm_t" maxlength="80" value="${esc(e?e.title:"")}">
+  <label>2. ¿Qué quieres lograr y por qué importa?</label><textarea id="nm_w">${esc(e?e.why||"":"")}</textarea>
+  ${editProj?`<label>3. ¿Quién trabaja en esta misión?</label><select id="nm_o" ${dn?"disabled":""}>${[["vero","Vero"],["diego","Diego"],["A","Ambos"]].map(o=>`<option value="${o[0]}" ${(e?e.owner:"A")==o[0]?"selected":""}>${o[1]}</option>`).join("")}</select>`:`<label>3. ¿Es solo tuya o de los dos?</label><select id="nm_o" ${e?"disabled":""}><option value="me">Solo mía</option><option value="A" ${e&&e.owner=="A"?"selected":""}>De los dos</option></select>`}
+  <label>4. ¿Para qué mes quieres terminarla?</label><input type="month" id="nm_d" value="${esc(e?e.due||"":"")}">
+  <label>5. ¿Qué tan difícil es?</label><select id="nm_f" ${dn||(e&&e.sug)?"disabled":""}>${fo.map(o=>`<option value="${o[0]}" ${o[0]==xv?"selected":""}>${o[1]}</option>`).join("")}</select>
+  <label>6. ¿Qué recurso te hace crecer? (categoría)</label><select id="nm_r" ${dn?"disabled":""}>${Object.entries(RES).map(([r,l])=>`<option value="${r}" ${e&&e.res==r?"selected":""}>${l}</option>`).join("")}</select>
+  <label>7. ¿Cuáles son los pasos? (uno por línea, máximo 12)</label><textarea id="nm_s">${esc(e?e.steps.join("\n"):"")}</textarea>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" onclick="closeMission()">Cancelar</button><button class="b" onclick="addMission()">${e?"Guardar cambios":"Crear misión"}</button></div>`;
+  m.style.display="flex";setTimeout(()=>{const t=$("nm_t");t&&t.focus()},50)}
+function closeMission(){$("mm").style.display="none";editId=null;editProj=null}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMission()});
+function addMission(){const g=i=>$(i).value.trim();const title=g("nm_t"),steps=g("nm_s").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,12);
+  if(!title||!steps.length){toast("Falta el nombre o al menos un paso.",1);return}
+  if(editId&&S.cm[editId]){const m=S.cm[editId],dn=cmTasks(m).some(t=>S.tasks[t[0]]);
+    if(dn&&steps.length!=m.steps.length){toast("Con pasos completados no puedes cambiar la cantidad de pasos.",1);return}
+    m.title=title;m.why=g("nm_w");m.due=g("nm_d");m.steps=steps;if(!dn){if(!m.sug)m.xp=parseInt(g("nm_f"))||m.xp;m.res=g("nm_r");if(m.proj)m.owner=g("nm_o")}m.t=Date.now();
+    closeMission();save();render();toast("Misión actualizada ✔");return}
+  const k=me()||"vero",n=Date.now(),id="m"+n.toString(36)+Math.random().toString(36).slice(2,5);
+  const pj=editProj;S.cm[id]={id,owner:pj?g("nm_o"):(g("nm_o")=="A"?"A":k),title,why:g("nm_w"),due:g("nm_d"),xp:parseInt(g("nm_f"))||120,res:g("nm_r"),steps,c:n,t:n};if(pj)S.cm[id].proj=pj;
+  closeMission();save();tab=pj?"fut":"camp";render();toast("Misión creada ✔")}
+function delMission(id){if(!confirm("¿Eliminar esta misión?"))return;const m=S.cm[id];m.del=true;m.t=Date.now();save();render()}
+/* misiones de la campaña (fijas): se pueden editar o quitar mediante "ov" */
+function tkO(t){const o=S.ov&&S.ov[t[0]];if(!o)return t;if(o.del)return null;return[t[0],o.text!=null?o.text:t[1],t[2],o.xp!=null?o.xp:t[3],o.res!=null?o.res:t[4]]}
+const baseQ=id=>QUESTS.flatMap(q=>q.tasks).find(t=>t[0]==id);
+function openQ(id){const t=tkO(baseQ(id)),dn=!!S.tasks[id],m=$("mm");editId=null;
+  m.firstElementChild.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Editar misión</h2><button class="b s" onclick="closeMission()" aria-label="Cerrar">✕</button></div>
+  ${dn?'<div class="sm mut" style="margin-top:6px">Ya está completada: solo se puede cambiar el nombre. Desmárcala para cambiar XP o categoría.</div>':""}
+  <label>Nombre de la misión</label><input type="text" id="nq_t" maxlength="120" value="${esc(t[1])}">
+  <label>XP</label><input type="number" id="nq_x" min="1" value="${t[3]}" ${dn?"disabled":""}>
+  <label>Categoría</label><select id="nq_r" ${dn?"disabled":""}>${Object.entries(RES).map(([r,l])=>`<option value="${r}" ${r==t[4]?"selected":""}>${l}</option>`).join("")}</select>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" onclick="closeMission()">Cancelar</button><button class="b" onclick="saveQ('${id}')">Guardar cambios</button></div>`;
+  m.style.display="flex";setTimeout(()=>{const x=$("nq_t");x&&x.focus()},50)}
+function saveQ(id){const t=$("nq_t").value.trim();if(!t){toast("Escribe un nombre para la misión.",1);return}
+  const o=Object.assign({},S.ov[id],{text:t,t:Date.now()});
+  if(!S.tasks[id]){o.xp=Math.max(1,parseInt($("nq_x").value)||1);o.res=$("nq_r").value}
+  S.ov[id]=o;closeMission();save();render();toast("Misión actualizada ✔")}
+function delQ(id){if(S.tasks[id]){toast("Desmarca la misión antes de eliminarla.",1);return}
+  if(!confirm("¿Eliminar esta misión?"))return;S.ov[id]=Object.assign({},S.ov[id],{del:true,t:Date.now()});save();render()}
+function qRow(t,lk){return `<div class="trow">${taskRow(t,lk)}<div class="tb"><button class="b s" onclick="openQ('${t[0]}')">✏️ Editar misión</button><button class="b s" onclick="delQ('${t[0]}')">🗑️ Eliminar misión</button></div></div>`}
+/* bloqueo de misiones de dinero hasta el mes de salario de cada perfil */
+const moneyLocked=k=>{const p=S.p[k];return!(p&&p.salaryFrom&&ym()>=p.salaryFrom)};
+function salaryNote(k){const f=S.p[k].salaryFrom;return f?`Se desbloquea en ${f}, el mes en que ${NM[k]} registra salario.`:`Se desbloquea cuando ${NM[k]} registre salario: define ese mes en Ajustes.`}
+function catBox(c,html,lk,k){return `<div class="card box"><div class="row" style="justify-content:space-between"><h3>${RES[c]}</h3>${lk?'<span class="st off">🔒 Bloqueada</span>':""}</div>${lk?`<div class="sm mut" style="margin-bottom:6px">${salaryNote(k)}</div>`:""}${html}</div>`}
+function sideHTML(lk){return SIDE.map(x=>{const v=S.p.vero.side[x.id];return `<div class="mis"><h3 style="margin:0">${x.t}</h3><div class="sm mut">Meta $${x.goal} antes de ${x.by}</div><div class="bar g"><i style="width:${Math.min(100,v/x.goal*100)}%"></i></div><div class="row"><b>$${v}</b><input type="number" id="sd_${x.id}" placeholder="Monto" style="width:110px" ${lk?"disabled":""}><button class="b s" ${lk?"disabled":""} onclick="addSide('${x.id}')">Sumar</button></div></div>`}).join("")}
+function campSection(quest,owner,k,side){const lk=moneyLocked(k),by={};Object.keys(RES).forEach(c=>by[c]="");
+  quest.tasks.map(tkO).filter(Boolean).forEach(t=>{by[t[4]]+=qRow(t,lk&&t[4]=="dinero")});
+  if(side)by.dinero=sideHTML(lk)+by.dinero;
+  myMissions(owner).forEach(m=>{const c=by[m.res]!==undefined?m.res:"experiencia";by[c]+=cmCard(m,lk&&c=="dinero")});
+  return `<div class="card" style="margin-bottom:14px"><h3>${quest.t}</h3><div class="mut sm">${quest.d}</div></div><div class="grid" style="margin-bottom:14px;align-items:start">${Object.keys(RES).filter(c=>by[c]).map(c=>catBox(c,by[c],lk&&c=="dinero",k)).join("")}</div>`}
+function vCamp(){const k=me()||"vero",q=id=>QUESTS.find(x=>x.id==id);
+ return cover("car","Misiones de "+NM[k],"Tus misiones personales y la campaña compartida")+
+ `<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Mis misiones · ${NM[k]}</h2><button class="b" onclick="openMission()">➕ Nueva misión</button></div>`+
+ campSection(q(k),k,k,k=="vero")+`<h2>Misión compartida</h2>`+campSection(q("caracas"),"A",k,false)}
+function addSide(id){if(moneyLocked("vero")){toast("Bloqueada hasta tu mes de salario.",1);return}const v=parseFloat($("sd_"+id).value);if(!v)return;S.p.vero.side[id]=Math.max(0,S.p.vero.side[id]+v);save(["vero"]);render()}
+const famMissions=()=>Object.values(S.cm).filter(m=>!m.del&&m.proj=="fam"&&m.steps).sort((a,b)=>(a.c||0)-(b.c||0));
+const hz=(c,t,sub)=>`<div class="hz ${c}"><h2>${t}</h2><div class="sm">${sub}</div></div>`;
+function seedProj(){S.cm=S.cm||{};FAM_SEED.forEach((x,i)=>{if(!S.cm[x.id])S.cm[x.id]={id:x.id,owner:x.o,title:x.t,why:"",due:"",xp:x.xp,res:x.r,steps:x.s,c:i+1,t:1,proj:"fam"}})}
+function vFut(){const fm=famMissions(),ts=fm.flatMap(cmTasks),dn=ts.filter(t=>S.tasks[t[0]]).length;
+ const fam=`<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><h3 style="margin:0">🚛 Empresa de transporte de papá</h3><span class="st on">🔓 Activo</span></div>
+  <div class="quote" style="margin:6px 0">“${UNLOCKS.fam.quote}”</div><div class="bar"><i style="width:${ts.length?dn/ts.length*100:0}%"></i></div>
+  <div class="sm mut">${dn}/${ts.length} pasos completados · cada misión puede ser de Vero, Diego o Ambos</div>${fm.map(m=>cmCard(m)).join("")}
+  <div class="row" style="margin-top:10px"><button class="b" onclick="openMission(null,'fam')">➕ Nueva misión del proyecto</button></div></div>`;
+ return cover("","🚀 Proyectos futuros","¿Qué estoy construyendo para mi futuro?")+
+ hz("g","🟢 Proyecto actual","La empresa de papá: lo que ya estamos trabajando")+fam+
+ hz("r","🔴 Proyecto futuro","El proyecto logístico PUDO: empieza en 2029 y todavía no está definido")+lockCard("pudo")}
+const salaryForm=k=>`<div class="row" style="margin-top:8px;justify-content:center"><input type="number" id="sa_${k}" placeholder="Sueldo mensual ($)" min="1" style="width:200px" value="${S.p[k].salary||""}"><input type="month" id="sm_${k}" value="${esc(S.p[k].salaryFrom||ym())}" style="width:160px"><button class="b" onclick="regSalary('${k}')">Registrar sueldo</button></div>`;
+function regSalary(k){const m=$("sm_"+k).value,a=parseFloat($("sa_"+k).value);if(!m){toast("Elige el mes del sueldo.",1);return}if(!(a>0)){toast("Escribe el monto del sueldo.",1);return}
+ const p=S.p[k];p.salaryFrom=m;p.salary=a;save([k]);render();if(!JUST.length)toast(m<=ym()?"Sueldo registrado ✔":"Sueldo programado para "+m)}
+function vEco(){
+ if(!UNLOCKS.eco.cond()){const k=me()||"vero";
+  return cover("","💰 Economía","¿Con qué recursos cuento?")+lockCard("eco",`<div class="sep"></div><div class="sm mut">Registra el primer sueldo de ${NM[k]}${S.p[k].salaryFrom?" (programado para "+S.p[k].salaryFrom+")":""}:</div>${salaryForm(k)}<div class="sm mut" style="margin-top:8px">Si el sueldo empieza en un mes futuro, Economía se desbloqueará cuando llegue ese mes.</div>`)}
+ const t=fundTotal(S),late=ym()>="2028-04"&&t<FUND_TOTAL,t0=new Date();t0.setHours(0,0,0,0);const dd=Math.ceil((mStart("2028-04")-t0)/864e5);
+ const salCard=k=>{const p=S.p[k],on=!moneyLocked(k);return `<div class="card"><h3>${k=="vero"?"👩‍💻 Vero":"👨‍💻 Diego"}</h3>${on?`<div class="tn">$${p.salary||0}<small>/mes</small></div><div class="sm mut">Sueldo registrado desde ${p.salaryFrom}</div>`:`<div class="mut sm">${p.salaryFrom?"Sueldo programado para "+p.salaryFrom:"Sin sueldo registrado todavía"} · sus misiones de dinero siguen bloqueadas.</div>`}<div class="sep"></div>${salaryForm(k)}</div>`};
+ return cover("","💰 Economía","¿Con qué recursos cuento?")+
+ (JUST.includes("eco")?`<div class="card lockc open just"><div class="ic">🔓</div><div class="kick2" style="margin-top:8px">¡ECONOMÍA DESBLOQUEADA!</div><div class="quote">“Empezaste a generar ingresos: ahora tienes recursos que gestionar.”</div></div>`:"")+
+ `<h2>💵 Ingresos</h2><div class="grid" style="margin-bottom:14px">${["vero","diego"].map(salCard).join("")}</div>
+ <h2>🏠 Fondo Caracas</h2>`+
+ (late?`<div class="alert"><b>EXTENDED FUNDING ARC activado.</b> Llegó el checkpoint de abril 2028 y faltan $${FUND_TOTAL-t}. No es Game Over: seguimos ahorrando con un nuevo plan mensual hasta completar el fondo.</div>`:"")+`<div class="card sm" style="margin-bottom:14px"><b>Regla de flexibilidad:</b> en el checkpoint de abril 2028, si no se alcanzan los $18.000, se activa el <b>Extended Funding Arc</b> (no hay Game Over).</div>`+
+ `<div class="grid"><div class="card"><h3>Desglose</h3>${FUND.map(f=>`<div class="row" style="justify-content:space-between"><span>${f[0]}</span><b>$${f[1].toLocaleString("es")}</b></div>`).join("")}<hr style="border-color:var(--line)"><div class="row" style="justify-content:space-between"><span>Total</span><b>$${FUND_TOTAL.toLocaleString("es")}</b></div></div>
+ ${["vero","diego"].map(k=>`<div class="card"><h3>${k=="vero"?"👩‍💻 Vero":"👨‍💻 Diego"}</h3><div class="mut sm">Aportado: $${S.p[k].fund}</div><div class="bar g"><i style="width:${Math.min(100,S.p[k].fund/(FUND_TOTAL/2)*100)}%"></i></div><div class="sm mut">Meta individual sugerida: $${FUND_TOTAL/2}</div>
+ <div class="row"><input type="number" id="fd_${k}" placeholder="Monto (+/-)" style="width:130px"><button class="b" onclick="addFund('${k}')">Registrar</button></div></div>`).join("")}</div>
+ <h2 style="margin-top:20px">🎯 Metas individuales</h2><div class="grid"><div class="card"><h3>Vero</h3>${SIDE.map(x=>{const v=S.p.vero.side[x.id];return `<div class="sm">${x.t} · $${v} / $${x.goal}</div><div class="bar g"><i style="width:${Math.min(100,v/x.goal*100)}%"></i></div>`}).join("")}</div>
+ <div class="card"><h3>Diego</h3><div class="sm">Aporte al Fondo Caracas · $${S.p.diego.fund} / $${FUND_TOTAL/2}</div><div class="bar g"><i style="width:${Math.min(100,S.p.diego.fund/(FUND_TOTAL/2)*100)}%"></i></div></div></div>
+ <h2 style="margin-top:20px">🧭 Progreso hacia la mudanza</h2><div class="card"><div class="row" style="justify-content:space-between"><b>Total ahorrado: $${t}</b><span class="mut sm">Checkpoint abril 2028 · ${dd>0?"faltan "+dd+" días":"alcanzado"}</span></div><div class="bar g"><i style="width:${Math.min(100,t/FUND_TOTAL*100)}%"></i></div><div class="sm mut">${Math.round(Math.min(100,t/FUND_TOTAL*100))}% del Fondo Caracas</div></div>`}
+function addFund(k){const v=parseFloat($("fd_"+k).value);if(!v)return;const p=S.p[k];p.fund=Math.max(0,p.fund+v);p.res.dinero=p.fund;save([k]);render()}
+/* ===== Timeline personal: cada jugador organiza el suyo; el del otro se ve en solo lectura ===== */
+let tlView=null;
+const TL_ICONS=[["🎯","Meta"],["🏁","Hito"],["🎓","Estudio"],["💼","Trabajo"],["🏠","Casa"],["✈️","Viaje"],["💰","Dinero"],["❤️","Personal"]];
+const tlItems=k=>Object.values(S.tl).filter(x=>!x.del&&x.o==(k||me()||"vero")).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.c||0)-(b.c||0));
+function msDays(d){const t0=new Date();t0.setHours(0,0,0,0);const a=mStart(d);if(a>t0)return Math.ceil((a-t0)/864e5);return Math.max(0,Math.ceil((new Date(a.getFullYear(),a.getMonth()+1,1)-t0)/864e5))}
+function nextMilestone(k){const it=tlItems(k).find(x=>!x.dn&&x.d>=ym());return it?{d:it.d,t:(it.e||"")+" "+it.x,days:msDays(it.d)}:null}
+function vTime(){const m=me()||"vero",k=tlView||m,mine=k==m,po=other(m),now=ym(),it=tlItems(k);
+ const tabs=`<div class="row" style="margin:0 0 12px"><button class="b ${mine?"":"s"}" onclick="tlView=null;render()">⏳ Mi timeline</button><button class="b ${mine?"s":""}" onclick="tlView='${po}';render()">👀 Timeline de ${NM[po]}</button></div>`;
+ const add=mine?`<div class="card tlf" style="margin-bottom:14px"><div class="kick2">➕ NUEVO HITO</div><div class="row"><input type="month" id="tl_d" value="${now}" style="width:170px"><select id="tl_e" style="width:150px">${TL_ICONS.map(o=>`<option value="${o[0]}">${o[0]} ${o[1]}</option>`).join("")}</select><input type="text" id="tl_x" maxlength="120" placeholder="¿Qué quieres lograr?" style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter')tlAdd()"><button class="b" onclick="tlAdd()">Añadir</button></div></div>`:"";
+ const list=it.length?`<div class="tl">${it.map(x=>`<div class="${x.dn?"done":x.d<now?"late":x.d==now?"now":""}"><div class="row" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><div><b>${mesTxt(x.d)}</b><div style="${x.dn?"text-decoration:line-through;opacity:.65":""}">${esc(x.e||"")} ${esc(x.x)}</div></div>${mine?`<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="b s" title="${x.dn?"Reabrir":"Marcar como cumplido"}" onclick="tlDone('${x.id}')">${x.dn?"↩":"✔"}</button><button class="b s" title="Editar" onclick="openTl('${x.id}')">✏️</button><button class="b s" title="Eliminar" onclick="tlDel('${x.id}')">🗑️</button></div>`:""}</div></div>`).join("")}</div>`
+  :`<div class="card"><div class="mut">${mine?"Tu timeline está vacía. Añade tu primer hito arriba y colócalo en el mes que quieras.":NM[k]+" todavía no ha añadido hitos a su timeline."}</div></div>`;
+ return cover("",`⏳ Timeline de ${NM[k]}`,mine?"Tu línea de tiempo personal: organízala como quieras":"Solo lectura: así está planeando "+NM[k])+tabs+add+list}
+function tlAdd(){const k=me();if(!k)return;const d=$("tl_d").value,x=$("tl_x").value.trim();if(!d||!x){toast("Elige un mes y escribe el hito.",1);return}
+ const n=Date.now(),id="t"+n.toString(36)+Math.random().toString(36).slice(2,5);S.tl[id]={id,o:k,d,x,e:$("tl_e").value,dn:0,c:n,t:n};save();render();toast("Hito añadido ✔")}
+function tlDone(id){const x=S.tl[id];if(!x||x.o!=me())return;x.dn=x.dn?0:1;x.t=Date.now();save();render()}
+function tlDel(id){const x=S.tl[id];if(!x||x.o!=me()||!confirm("¿Eliminar este hito?"))return;x.del=1;x.t=Date.now();save();render()}
+function openTl(id){const x=S.tl[id];if(!x||x.o!=me())return;const m=$("mm");
+ m.firstElementChild.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Editar hito</h2><button class="b s" onclick="closeMission()" aria-label="Cerrar">✕</button></div>
+ <label>Mes</label><input type="month" id="te_d" value="${esc(x.d)}"><label>Tipo</label><select id="te_e">${TL_ICONS.map(o=>`<option value="${o[0]}" ${o[0]==x.e?"selected":""}>${o[0]} ${o[1]}</option>`).join("")}</select>
+ <label>Hito</label><input type="text" id="te_x" maxlength="120" value="${esc(x.x)}">
+ <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" onclick="closeMission()">Cancelar</button><button class="b" onclick="tlSave('${id}')">Guardar cambios</button></div>`;
+ m.style.display="flex"}
+function tlSave(id){const x=S.tl[id];if(!x||x.o!=me())return;const d=$("te_d").value,t=$("te_x").value.trim();if(!d||!t){toast("Falta el mes o el texto.",1);return}
+ x.d=d;x.x=t;x.e=$("te_e").value;x.t=Date.now();closeMission();save();render();toast("Hito actualizado ✔")}
+function vCfg(){return cover("home","Panel de configuración","Ajusta XP, vidas, cuotas y castigos sin tocar código")+
+ `<div class="grid">${["vero","diego"].map(k=>{const p=S.p[k];return `<div class="card"><h3>${k=="vero"?"Vero":"Diego"}</h3>
+ <label>XP total</label><input type="number" id="${k}_xp" value="${p.xp}">
+ <label>XP del mes</label><input type="number" id="${k}_mx" value="${p.monthXP}">
+ <label>Cuota mensual de XP</label><input type="number" id="${k}_q" value="${p.quota}">
+ <label>Vidas (0–3)</label><input type="number" id="${k}_h" min="0" max="3" value="${p.hearts}">
+ <label>Meses fallados</label><input type="number" id="${k}_m" value="${p.missed}">
+  <label>💰 Mes en que registra salario (desbloquea Economía y sus misiones de dinero)</label><input type="month" id="${k}_sal" value="${esc(p.salaryFrom||"")}">
+  <label>💵 Sueldo mensual ($)</label><input type="number" id="${k}_sal2" min="0" value="${p.salary||0}">
+ <label>Castigo acordado</label><textarea id="${k}_pu">${esc(S.punish[k])}</textarea></div>`}).join("")}</div>
+ <div class="row" style="margin-top:14px"><button class="b" onclick="saveCfg()">Guardar ajustes</button><button class="b s" onclick="exportJ()">Exportar JSON</button><label class="b s" style="margin:0;cursor:pointer">Importar JSON<input type="file" accept=".json" hidden onchange="importJ(this)"></label></div><div id="msg" class="sm mut" style="margin-top:8px"></div>`}
+function saveCfg(){for(const k of["vero","diego"]){const p=S.p[k],g=s=>parseInt($(k+"_"+s).value)||0;
+ p.xp=g("xp");p.monthXP=g("mx");p.quota=g("q");p.hearts=Math.min(3,Math.max(0,g("h")));p.missed=g("m");p.salaryFrom=$(k+"_sal").value||"";p.salary=Math.max(0,parseFloat($(k+"_sal2").value)||0);S.punish[k]=$(k+"_pu").value}
+ S.punt=Date.now();save(["vero","diego"]);$("msg")&&($("msg").textContent="Guardado.");render()}
+function exportJ(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));a.download="state.json";a.click()}
+function importJ(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const s=JSON.parse(t);if(!s.p)throw 0;const r=S.role;S=s;S.role=r;S.tt={};S.pt={};S.cm=S.cm||{};S.ov=S.ov||{};S.sg=S.sg||{};S.tl=S.tl||{};seedProj();const n=Date.now();for(const id in(s.tasks||{}))S.tt[id]=n;S.punt=n;save(["vero","diego"]);render()}catch(e){alert("El archivo no es un estado válido de Life Quest.")}})}
+
+/* ===== Sugerencias entre Vero y Diego =====
+   Solicitada -> En revisión / equivalencia -> Aprobada (se convierten en misiones normales de S.cm) */
+const SG_MAX=10,other=k=>k=="vero"?"diego":"vero";
+const nextYm=()=>{const d=new Date();return ym(new Date(d.getFullYear(),d.getMonth()+1,1))};
+const sgDoer=s=>s.who=="me"?s.by:s.to, sgOwes=s=>s.who=="me"?s.to:s.by;
+function sgWait(s){if(s.status=="req")return s.to;if(s.status=="rev")return s.eq?sgDoer(s):sgOwes(s);return null}
+const sgLive=()=>Object.values(S.sg).filter(s=>!s.del);
+const sgCount=(k,m)=>sgLive().filter(s=>s.by==k&&s.month==m).length;
+const sgPending=k=>sgLive().filter(s=>!s.hide&&sgWait(s)==k).length;
+const sugApproved=k=>Object.values(S.cm).filter(m=>!m.del&&m.sug&&m.owner==k&&m.steps&&!cmTasks(m).some(t=>S.tasks[t[0]])).sort((a,b)=>(a.c||0)-(b.c||0));
+function sugHome(k){const ap=sugApproved(k),pe=sgPending(k);
+ return `<div class="card" style="margin-top:14px"><div class="kick2">💗 SUGERENCIAS APROBADAS</div>${ap.length?ap.slice(0,4).map(m=>`<div class="sm ml">▸ <b>${esc(m.title)}</b> <span class="mut">· de ${NM[m.sugBy]} · ${mesTxt(m.due)} · +${m.xp} XP</span></div>`).join("")+(ap.length>4?`<div class="sm mut">y ${ap.length-4} más…</div>`:""):'<div class="sm mut">Aún no hay sugerencias aprobadas pendientes de iniciar.</div>'}
+ <div class="row" style="margin-top:10px"><button class="b s" onclick="tab='camp';render()">Ver en Misiones</button><button class="b s" onclick="tab='sug';render()">💗 Sugerencias${pe?" · "+pe+" por responder":""}</button></div></div>`}
+function sgPanel(k){return `<div class="grid" style="margin-bottom:14px">${[ym(),nextYm()].map(m=>`<div class="card"><div class="kick2">📅 ${mesTxt(m)}</div><div class="tn">${SG_MAX-sgCount(k,m)}/${SG_MAX}<small> sugerencias disponibles</small></div>
+ ${["vero","diego"].map(p=>{const c=sgCount(p,m);return `<div class="pr"><span>${NM[p]}${p==k?" (tú)":""}</span><b>${c} enviadas · quedan ${SG_MAX-c}</b></div><div class="bar g"><i style="width:${c/SG_MAX*100}%"></i></div>`}).join("")}</div>`).join("")}</div>`}
+function sgCard(s,k){const dr=sgDoer(s),ow=sgOwes(s),w=sgWait(s),mine=w==k,rej=s.status=="rej",st=s.status=="req"?0:1;
+ const pill=rej?'<span class="st off">⚪ RECHAZADA</span>':s.status=="req"?'<span class="st o">🟠 SOLICITADA</span>':'<span class="st y">🟡 EN REVISIÓN / EQUIVALENCIA</span>';
+ let ins="",btn="";
+ if(s.status=="req"&&mine){if(s.who=="me"){ins=`${NM[s.by]} quiere hacer esta tarea. Propón una tarea equivalente para ti.`;btn=`<button class="b" onclick="openEq('${s.id}')">↔ Proponer equivalencia</button><button class="b s" onclick="sgReject('${s.id}')">Rechazar</button>`}
+  else{ins=`${NM[s.by]} quiere que tú hagas esta tarea. ¿La aceptas?`;btn=`<button class="b" onclick="sgAccept('${s.id}')">✅ Aceptar</button><button class="b s" onclick="sgReject('${s.id}')">Rechazar</button>`}}
+ else if(s.status=="rev"&&!s.eq&&mine){ins=`${NM[sgDoer(s)]} aceptó la tarea. Propón una tarea equivalente para ti.`;btn=`<button class="b" onclick="openEq('${s.id}')">↔ Proponer mi equivalencia</button>`}
+ else if(s.status=="rev"&&s.eq&&mine){ins=`Revisa la equivalencia propuesta por ${NM[ow]}.`;btn=`<button class="b" onclick="sgApprove('${s.id}')">✅ Aprobar equivalencia</button><button class="b s" onclick="sgBack('${s.id}')">↩ Pedir otra</button>`}
+ else if(!rej)ins=`⏳ Esperando a ${NM[w]}…`;
+ if(s.status=="req"&&s.by==k)btn+=`<button class="b s" onclick="sgCancel('${s.id}')">Cancelar sugerencia</button>`;
+ if(rej&&s.by==k)btn=`<button class="b s" onclick="sgHide('${s.id}')">Entendido</button>`;
+ const lo=s.eq?s.eq.xp-s.xp:0;
+ return `<div class="card sg ${mine?"me":""}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(s.task)}</h3>${pill}</div>
+ <div class="sm mut">Para ${mesTxt(s.month)} · propone ${NM[s.by]} · 👤 ${NM[dr]} la haría · ${s.xp} XP · ${RES[s.res]}</div>
+ ${rej?"":`<div class="flow">${["🟠 Solicitada","🟡 Equivalencia","🟢 Aprobada"].map((x,i)=>`<span class="${i<st?"d":i==st?"n":""}">${x}</span>`).join("")}</div>`}
+ ${s.eq?`<div class="mis"><div class="sm mut">↔ Equivalencia para ${NM[ow]}</div><b>${esc(s.eq.task)}</b><div class="sm mut">${s.eq.xp} XP · ${RES[s.eq.res]} · ${lo==0?"mismo XP":(lo>0?"+":"")+lo+" XP de diferencia"}</div></div>`:""}
+ ${s.note?`<div class="sm" style="color:var(--amb);margin-top:6px">${esc(s.note)}</div>`:""}
+ ${ins?`<div class="sm" style="margin-top:8px">${mine?"👉 ":""}${ins}</div>`:""}${btn?`<div class="row" style="margin-top:10px">${btn}</div>`:""}</div>`}
+function vSug(){const k=me()||"vero",all=sgLive().filter(s=>!s.hide).sort((a,b)=>(b.c||0)-(a.c||0)),act=all.filter(s=>s.status=="req"||s.status=="rev"),
+ toMe=act.filter(s=>sgWait(s)==k),rest=act.filter(s=>sgWait(s)!=k),rej=all.filter(s=>s.status=="rej"&&s.by==k),ok=all.filter(s=>s.status=="ok").length;
+ return cover("","💗 Sugerencias","Proponeos tareas con XP equilibrado",0,"Solicitada → Equivalencia → Aprobada")+sgPanel(k)+
+ `<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Sugerencias · ${NM[k]}</h2><button class="b" onclick="openSug()">➕ Nueva sugerencia</button></div>`+
+ (toMe.length?`<h3 class="sgh">📥 Esperan tu respuesta · ${toMe.length}</h3>${toMe.map(s=>sgCard(s,k)).join("")}`:"")+
+ (rest.length?`<h3 class="sgh">⏳ En curso</h3>${rest.map(s=>sgCard(s,k)).join("")}`:"")+
+ (rej.length?`<h3 class="sgh">⚪ Rechazadas</h3>${rej.map(s=>sgCard(s,k)).join("")}`:"")+
+ (!act.length&&!rej.length?'<div class="card"><div class="mut">Aún no hay sugerencias en curso. Envía la primera: puedes proponerte una tarea a ti o al otro, siempre con una equivalencia de XP.</div></div>':"")+
+ (ok?`<div class="card" style="margin-top:6px"><span class="mut sm">🟢 ${ok} sugerencia${ok>1?"s aprobadas ya son":" aprobada ya es"} misión${ok>1?"es oficiales":" oficial"}: míralas en Misiones, marcadas con 💗.</span></div>`:"")}
+function openSug(){const k=me()||"vero",o=other(k),m=$("mm");
+ m.firstElementChild.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Nueva sugerencia</h2><button class="b s" onclick="closeMission()" aria-label="Cerrar">✕</button></div>
+ <div class="sm mut">Te quedan ${SG_MAX-sgCount(k,ym())} este mes y ${SG_MAX-sgCount(k,nextYm())} el próximo.</div>
+ <label>1. ¿Qué tarea propones?</label><input type="text" id="sg_t" maxlength="120">
+ <label>2. ¿Para qué mes?</label><select id="sg_m"><option value="${ym()}">📅 Este mes · ${mesTxt(ym())}</option><option value="${nextYm()}">📅 Próximo mes · ${mesTxt(nextYm())}</option></select>
+ <label>3. ¿Quién debería hacerla?</label><select id="sg_w"><option value="me">👤 Quiero hacerla yo</option><option value="other">👤 Quiero que la haga ${NM[o]}</option></select>
+ <label>4. ¿Cuánto esfuerzo supone? (define el XP que hay que equilibrar)</label><select id="sg_x"><option value="60">Fácil · 60 XP</option><option value="120" selected>Media · 120 XP</option><option value="240">Difícil · 240 XP</option></select>
+ <label>5. Categoría</label><select id="sg_r">${Object.entries(RES).map(([r,l])=>`<option value="${r}" ${r=="experiencia"?"selected":""}>${l}</option>`).join("")}</select>
+ <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" onclick="closeMission()">Cancelar</button><button class="b" onclick="createSug()">Enviar sugerencia</button></div>`;
+ m.style.display="flex";setTimeout(()=>{const t=$("sg_t");t&&t.focus()},50)}
+function createSug(){const k=me()||"vero",g=i=>$(i).value.trim(),task=g("sg_t"),month=g("sg_m");
+ if(!task){toast("Escribe la tarea que propones.",1);return}
+ if(sgCount(k,month)>=SG_MAX){toast("Ya enviaste "+SG_MAX+" sugerencias para "+mesTxt(month)+".",1);return}
+ const n=Date.now(),id="s"+n.toString(36)+Math.random().toString(36).slice(2,5);
+ S.sg[id]={id,by:k,to:other(k),task,month,who:g("sg_w")=="other"?"other":"me",xp:parseInt(g("sg_x"))||120,res:g("sg_r"),status:"req",eq:null,c:n,t:n};
+ closeMission();save();tab="sug";render();toast("Sugerencia enviada 💗")}
+function sgMine(id,st){const s=S.sg[id],k=me();if(!s||!k||sgWait(s)!=k||(st&&s.status!=st)){toast("Esta sugerencia ya no está a la espera de tu respuesta.",1);render();return null}return s}
+function sgSet(s,o){Object.assign(s,o,{t:Date.now()});save();render()}
+function sgReject(id){const s=sgMine(id);if(!s)return;if(!confirm("¿Rechazar esta sugerencia?"))return;sgSet(s,{status:"rej"})}
+function sgAccept(id){const s=sgMine(id,"req");if(!s)return;sgSet(s,{status:"rev",note:""});toast("Aceptada: ahora "+NM[sgOwes(s)]+" propone su equivalencia")}
+function openEq(id){const s=sgMine(id);if(!s||s.eq)return;const lo=Math.round(s.xp*.75),hi=Math.round(s.xp*1.25),m=$("mm");
+ m.firstElementChild.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Proponer equivalencia</h2><button class="b s" onclick="closeMission()" aria-label="Cerrar">✕</button></div>
+ <div class="sm mut">Tarea propuesta: <b>${esc(s.task)}</b> · ${s.xp} XP. Tu equivalencia es para ${NM[sgOwes(s)]}; puede ser de otro tema, pero con un esfuerzo similar.</div>
+ <label>¿Qué tarea equivalente harás?</label><input type="text" id="eq_t" maxlength="120">
+ <label>XP (entre ${lo} y ${hi} para mantener el equilibrio)</label><input type="number" id="eq_x" min="${lo}" max="${hi}" value="${s.xp}">
+ <label>Categoría</label><select id="eq_r">${Object.entries(RES).map(([r,l])=>`<option value="${r}" ${r=="experiencia"?"selected":""}>${l}</option>`).join("")}</select>
+ <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" onclick="closeMission()">Cancelar</button><button class="b" onclick="saveEq('${id}')">Enviar equivalencia</button></div>`;
+ m.style.display="flex";setTimeout(()=>{const t=$("eq_t");t&&t.focus()},50)}
+function saveEq(id){const s=sgMine(id);if(!s||s.eq)return;const task=$("eq_t").value.trim(),xp=parseInt($("eq_x").value),lo=Math.round(s.xp*.75),hi=Math.round(s.xp*1.25);
+ if(!task){toast("Escribe la tarea equivalente.",1);return}
+ if(!(xp>=lo&&xp<=hi)){toast("Para equilibrar, el XP debe estar entre "+lo+" y "+hi+".",1);return}
+ closeMission();sgSet(s,{eq:{task,xp,res:$("eq_r").value},status:"rev",note:""});toast("Equivalencia enviada ✔")}
+function sgBack(id){const s=sgMine(id,"rev");if(!s||!s.eq)return;sgSet(s,{eq:null,status:s.who=="me"?"req":"rev",note:"La equivalencia anterior no convenció: propón otra."})}
+function sgApprove(id){const s=sgMine(id,"rev");if(!s||!s.eq)return;const n=Date.now(),a=sgDoer(s),b=sgOwes(s);
+ const mk=(sfx,o,title,xp,res,pair,pt)=>{const mid="sg"+id+sfx;S.cm[mid]={id:mid,owner:o,title,why:"Equivale a «"+pair+"» ("+NM[pt]+")",due:s.month,xp,res,steps:[title],c:n,t:n,sug:id,sugBy:s.by}};
+ mk("a",a,s.task,s.xp,s.res,s.eq.task,b);mk("b",b,s.eq.task,s.eq.xp,s.eq.res,s.task,a);
+ sgSet(s,{status:"ok",note:""});toast("🟢 Aprobada: ya son misiones oficiales de "+NM[a]+" y "+NM[b])}
+function sgCancel(id){const s=S.sg[id];if(!s||s.by!=me()||s.status!="req")return;if(!confirm("¿Cancelar esta sugerencia?"))return;sgSet(s,{del:true})}
+function sgHide(id){const s=S.sg[id];if(s)sgSet(s,{hide:true})}
+
+/* ================= RENDER ================= */
+function render(){
+ $("role").style.display=me()?"none":"flex";if(!me())$("role").innerHTML=roleHTML();
+ $("chars").innerHTML=charsHTML();
+ JUST=checkUnlocks();
+ $("nav").innerHTML=TABS.map(([k,l,u],i)=>{const lk=u&&!UNLOCKS[u].cond(),fr=u&&JUST.includes(u);return `<button class="${tab==k?"on ":""}${lk?"locked ":""}${k=="fut"?"gap ":""}${fr?"just":""}" onclick="tab='${k}';render()" ${lk?'title="Bloqueado"':""}>${l}${k=="sug"&&me()&&sgPending(me())?' <span class="bdg">'+sgPending(me())+"</span>":""}${u?(lk?' <span class="lk">🔒</span>':fr?' <span class="lk">🔓</span>':""):""}</button>`}).join("");
+ const V={dash:vDash,camp:vCamp,sug:vSug,fut:vFut,eco:vEco,time:vTime,cfg:vCfg,hogar:vHogar};
+ $("app").innerHTML=V[tab]();
+ const dead=["vero","diego"].find(k=>S.p[k].hearts<=0||S.p[k].missed>=3);
+ const o=$("over");
+ if(dead){o.style.display="flex";o.firstElementChild.innerHTML=`<h1 style="color:var(--bad)">Pantalla de castigo</h1><p>${dead=="vero"?"Vero":"Diego"} se quedó sin vidas o acumuló 3 meses sin cumplir la cuota.</p><div class="card"><b>Castigo acordado</b><p>${esc(S.punish[dead])}</p></div><p class="mut sm">Cuando se cumpla, se restauran 3 corazones y se reinicia el contador.</p><button class="b" onclick="clearPunish('${dead}')">Castigo cumplido</button>`}else o.style.display="none";
+ if(JUST.length)toast("🔓 ¡Desbloqueado: "+JUST.map(id=>UNLOCKS[id].name).join(", ")+"!");
+ window.scrollTo(0,0)}
+
+/* ================= HOGAR ================= */
+const HG_ADD={cp:2,xp:5},HG_DONE={cp:3,xp:5},HG_GOAL=10,HG_KIT="img/cocina.png";
+// posiciones (viewBox 176x150): bote, bolsas y campana en cada escenario
+const HG_OFF={bin:[140,118],bags:[120,138],bell:[151,106]},HG_KIT_P={bin:[140,118],bags:[120,138],bell:[151,106]};
+let hgWho="A";
+const HG=()=>S.hg||(S.hg={});
+const hgList=()=>Object.values(HG()).filter(x=>!x.del).sort((a,b)=>a.a-b.a);
+const hgLt=k=>k=="vero"?"V":"D";
+const hgFor=k=>hgList().filter(x=>!x.dn&&(x.w=="A"||x.w==hgLt(k)));
+const hgWk=ts=>{const x=new Date(ts);x.setHours(0,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return x.getTime()};
+const hgDay=(w,n)=>{const x=new Date(w);x.setDate(x.getDate()+n);return x.getTime()};
+/* Los puntos se DERIVAN del registro de tareas (a=alta, rt=primera finalización): nunca se cuentan dos veces ni se pierden al sincronizar.
+   Cada viernes sin cumplir (pts < 10·semanas pendientes) aparece una bolsa; al llegar al objetivo acumulado se quitan todas. */
+function hgCalc(){
+ if(!S.hgs)S.hgs=Date.now();
+ const ev=[];Object.values(HG()).forEach(x=>{if(x.del)return;if(!x.rf)ev.push([x.a,HG_ADD.cp]);if(x.r)ev.push([x.rt||x.a,HG_DONE.cp])});
+ ev.sort((a,b)=>a[0]-b[0]);
+ const s0=S.hgs,now=Date.now();let w=hgWk(s0),pts=0,bags=0,st=false,fr=false,i=0,g=0,tot=0;
+ const chk=()=>{const n=bags+(!fr&&!st?1:0);if(n>0&&pts>=n*HG_GOAL){pts-=n*HG_GOAL;bags=0;st=true}};
+ const fri=f=>{if(!st)bags++;fr=true};
+ while(w<=now&&g++<500){const f=hgDay(w,4),nx=hgDay(w,7);fr=false;st=f<s0;chk();
+  while(i<ev.length&&ev[i][0]<nx){if(!fr&&ev[i][0]>=f)fri(f);pts+=ev[i][1];tot+=ev[i][1];i++;chk()}
+  if(!fr&&now>=f)fri(f);
+  if(nx>now)break;w=nx}
+ const goal=HG_GOAL*Math.max(1,bags+(!fr&&!st?1:0));
+ return{pts,bags,goal,miss:Math.max(0,goal-pts),clean:st&&bags==0,tot}}
+const hgXP=(k,n)=>{const p=S.p[k];p.xp=Math.max(0,p.xp+n);p.monthXP=Math.max(0,p.monthXP+n);p.hxp=Math.max(0,(p.hxp||0)+n)};
+function hgAdd(x,ic){const k=me();if(!k)return;x=String(x||"").trim();if(!x){toast("Escribe la tarea.",1);return}
+ const id="hg"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t=Date.now();
+ HG()[id]={id,x,ic:ic||"🧹",w:hgWho,by:k,a:t,dn:0,r:0,t};hgXP(k,HG_ADD.xp);save([k]);
+ toast("🏠 Tarea añadida · +"+HG_ADD.cp+" 🧹 · +"+HG_ADD.xp+" ⭐ XP Hogar");render()}
+const hgIdea=i=>hgAdd(HG_IDEAS[i][1],HG_IDEAS[i][0]);
+function hgAddTx(){const e=$("hgTx");hgAdd(e&&e.value)}
+function hgDone(id){const k=me(),x=HG()[id];if(!k||!x)return;const t=Date.now();let first=false;
+ if(!x.dn){x.dn=1;if(!x.r){x.r=1;x.rt=t;x.rb=k;first=true;hgXP(k,HG_DONE.xp)}}else x.dn=0;
+ x.t=t;save([k]);if(first)toast("✅ +"+HG_DONE.cp+" 🧹 · +"+HG_DONE.xp+" ⭐ XP Hogar");render()}
+/* Eliminar una tarea del hogar equivale a "no completada": se descuenta el XP que dio (alta y finalización) y,
+   como los puntos de limpieza se derivan del registro (hgCalc ignora las eliminadas), el contador compartido se recalcula solo. */
+function hgRefund(x){const ks=[],ok=k=>k&&S.p[k];
+ if(!x.rf){x.rf=1;if(ok(x.by)){hgXP(x.by,-HG_ADD.xp);ks.push(x.by)}}
+ if(x.r&&!x.rr){x.rr=1;const k=x.rb||x.by;if(ok(k)){hgXP(k,-HG_DONE.xp);ks.push(k)}}
+ return ks}
+function hgFixDeleted(){const ks=[];Object.values(HG()).forEach(x=>{if(x.del)ks.push(...hgRefund(x))});return[...new Set(ks)]}
+function hgDel(id){const x=HG()[id];if(!x||!confirm("¿Eliminar esta tarea?"))return;
+ const cp=(x.rf?0:HG_ADD.cp)+(x.r?HG_DONE.cp:0),xp=(x.rf?0:HG_ADD.xp)+(x.r&&!x.rr?HG_DONE.xp:0),ks=hgRefund(x);
+ x.del=1;x.t=Date.now();save(ks.length?ks:undefined);
+ toast("🗑️ Tarea eliminada"+(cp||xp?" · −"+cp+" 🧹 · −"+xp+" ⭐ XP":""));render()}
+function hgSetWho(w){hgWho=w;document.querySelectorAll(".hg-who button").forEach(b=>b.classList.toggle("on",b.dataset.w==w))}
+function hgBin(x,y){return `<g shape-rendering="crispEdges"><rect x="${x}" y="${y}" width="22" height="13" fill="#2f9e44"/><rect x="${x}" y="${y}" width="22" height="2" fill="#5fd075"/><rect x="${x}" y="${y+11}" width="22" height="2" fill="#1d6a2e"/><path d="M${x-1} ${y} L${x+2} ${y-8} L${x+23} ${y-8} L${x+23} ${y} Z" fill="#23803a"/><rect x="${x+2}" y="${y+13}" width="3" height="3" fill="#222"/><rect x="${x+17}" y="${y+13}" width="3" height="3" fill="#222"/></g>`}
+function hgBags(x,y,n){let o="";for(let i=0;i<Math.min(n,8);i++){const cx=x+(i%4)*7+(Math.floor(i/4)?3:0),cy=y-Math.floor(i/4)*6;o+=`<g shape-rendering="crispEdges"><rect x="${cx-3}" y="${cy-5}" width="7" height="6" fill="#15181d"/><rect x="${cx-2}" y="${cy-6}" width="5" height="1" fill="#2a2f38"/><rect x="${cx-1}" y="${cy-8}" width="3" height="2" fill="#15181d"/><rect x="${cx-2}" y="${cy-4}" width="1" height="2" fill="#5b6472"/></g>`}
+ return o+(n>8?`<text x="${x+30}" y="${y}" font-size="6" fill="#fff" font-family="monospace">+${n-8}</text>`:"")}
+function hgScene(k,P){const c=hgCalc(),n=hgFor(k).length;
+ return `<svg class="hg-ov" viewBox="0 0 176 150" aria-hidden="true">${hgBin(P.bin[0],P.bin[1])}${hgBags(P.bags[0],P.bags[1],c.bags)}</svg>${n?`<button class="hg-bell" style="left:${P.bell[0]/1.76}%;top:${P.bell[1]/1.5}%" onclick="tab='hogar';render()" title="Tareas del hogar disponibles" aria-label="${n} tareas del hogar disponibles">🔔 ${n}</button>`:""}`}
+function hgBar(c){const on=Math.min(10,Math.floor(c.pts/c.goal*10));return `<div class="hg-seg">${Array.from({length:10},(_,i)=>`<i class="${i<on?"on":""}"></i>`).join("")}</div>`}
+function hgMsg(c){return c.clean?"¡Semana limpia! ✨ Los puntos extra cuentan para la siguiente.":c.bags?`¡Solo faltan ${c.miss} puntos para eliminar la basura! 🗑️`:`Faltan ${c.miss} puntos para que el viernes no aparezca la bolsa 🗑️`}
+function hgPanel(k){const c=hgCalc(),pe=hgList().filter(x=>!x.dn),av=hgFor(k);
+ return `<div class="card hg-red"><div class="kick2">🏠 TAREAS DEL HOGAR</div><div class="sm">🧹 LIMPIEZA SEMANAL${c.bags?" · 🗑️ ×"+c.bags:""}</div><div class="hg-pts">${c.pts} / ${c.goal} puntos</div>${hgBar(c)}<div class="hg-msg">${hgMsg(c)}</div>
+ <div class="sm">📋 Pendientes: <b>${pe.length}</b> · Disponibles para ti: <b>${av.length}</b></div>${av.slice(0,3).map(x=>`<div class="sm ml">▸ ${x.ic} ${esc(x.x)}</div>`).join("")}
+ <div style="margin-top:8px"><button class="b s" onclick="tab='hogar';render()">Ir a Hogar</button></div></div>`}
+function hgTask(x){const w=x.w=="A"?"Ambos":x.w=="V"?"Vero":"Diego";
+ return `<div class="hg-task ${x.dn?"done":""}"><input type="checkbox" ${x.dn?"checked":""} onchange="hgDone('${x.id}')" aria-label="Completar"><span>${x.ic} ${esc(x.x)}<br><small class="mut">👤 ${w} · ${x.dn?"✔ Completada":"⏳ Pendiente"}</small></span><button class="b s" onclick="hgDel('${x.id}')" title="Eliminar">🗑️</button></div>`}
+function vHogar(){const k=me()||"vero",p=S.p[k],c=hgCalc(),ls=hgList(),pe=ls.filter(x=>!x.dn);
+ const who=[["A","Ambos"],["V","Vero"],["D","Diego"]];
+ return `<div class="hg"><div>
+ <div class="card"><div class="kick2">📋 TAREAS DEL HOGAR · ${pe.length} pendientes</div><div class="sm mut">¿Quién?</div><div class="hg-who">${who.map(([a,l])=>`<button data-w="${a}" class="${hgWho==a?"on":""}" onclick="hgSetWho('${a}')">${l}</button>`).join("")}</div>
+ <div class="hg-row"><input id="hgTx" placeholder="Nueva tarea de hogar…" maxlength="80" onkeydown="if(event.key==='Enter')hgAddTx()"><button class="b s" onclick="hgAddTx()">Agregar ➕</button></div>
+ <div style="margin-top:8px">${ls.length?ls.slice().sort((a,b)=>a.dn-b.dn||a.a-b.a).map(hgTask).join(""):'<div class="sm mut">Aún no hay tareas. ¡Elige una idea!</div>'}</div></div>
+ <div class="card"><div class="kick2">RECOMPENSAS</div><div class="sm"><b>Por agregar una tarea:</b><br>+${HG_ADD.cp} 🧹 limpieza · +${HG_ADD.xp} ⭐ XP Hogar</div><div class="sm" style="margin-top:6px"><b>Por completarla:</b><br>+${HG_DONE.cp} 🧹 limpieza · +${HG_DONE.xp} ⭐ XP Hogar</div></div>
+ <div class="card hg-ideas"><div class="kick2">💡 IDEAS DE TAREAS DE HOGAR</div><div class="sm mut">Toca una idea para convertirla en tarea (se asigna según «¿Quién?»).</div>${HG_IDEAS.map((x,i)=>`<button class="hg-idea" onclick="hgIdea(${i})"><span>${x[0]} ${x[1]}</span><b>➕</b></button>`).join("")}</div>
+ </div><div class="hg-stage">${dateHud()}<div class="hg-scene"><img class="hg-img" src="${HG_KIT}" alt="Cocina pixel art con ventana a las montañas de Caracas">${hgScene(k,HG_KIT_P)}</div></div>
+ <div><div class="card hg-red"><div class="kick2">🧹 LIMPIEZA SEMANAL${c.bags?" · 🗑️ ×"+c.bags:""}</div><div class="hg-pts">${c.pts} / ${c.goal} puntos</div>${hgBar(c)}<div class="hg-msg">${hgMsg(c)}</div></div></div></div>`}
+function clearPunish(k){S.p[k].hearts=3;S.p[k].missed=0;save([k]);render()}
+function toast(m,bad){const t=$("toast");t.textContent=m;t.style.borderColor=bad?"var(--bad)":"var(--ok)";t.style.display="block";clearTimeout(window._tt);window._tt=setTimeout(()=>t.style.display="none",4500)}
+/* Botón "💾 Guardar": guarda en el dispositivo y, si hay sala conectada, sincroniza. */
+async function saveSend(){save();if(!dbu()){toast("Guardado en este dispositivo. Para compartirlo con tu pareja, conecta la sala en ☁️ Sincronización.");return}
+ await syncNow();toast("Guardado y sincronizado ✔")}
+/* Sincronización con Firebase Realtime Database.
+   La URL y la sala NO van en el código: cada jugador las pega una vez en ☁️ y se guardan solo en su dispositivo. */
+const SYK="lifequest.v2.sync";
+const DEF={url:"",room:""};
+function sy(){try{return JSON.parse(localStorage.getItem(SYK))||DEF}catch(e){return DEF}}
+function dbu(){const c=sy();return c.url&&c.room?c.url+"/rooms/"+c.room+".json":null}
+const newRoom=()=>{const a=new Uint8Array(9);crypto.getRandomValues(a);return"vd-"+Array.from(a,b=>"abcdefghijkmnpqrstuvwxyz23456789"[b%32]).join("")};
+function status(t,bad){const e=$("sync");if(e){e.textContent=t+" ▾";e.style.color=bad?"var(--bad)":""}}
+function openSync(){const p=$("syp");
+ p.innerHTML=`<h3 style="margin:0 0 4px">☁️ Sincronización automática</h3><div class="sm mut">Vero y Diego ven el mismo progreso casi en tiempo real. Se guarda solo.</div>
+ <label>URL de Firebase Realtime Database</label><input type="text" id="sy_u" value="${esc(sy().url||"")}" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com">
+ <label>Código de sala (el mismo para los dos; funciona como contraseña)</label><div class="row" style="flex-wrap:nowrap"><input type="text" id="sy_r" value="${esc(sy().room||"")}" placeholder="ej. vd-k82hs71p9x4m" autocomplete="off"><button class="b s" type="button" onclick="$('sy_r').value=newRoom()" title="Crear un código nuevo">🎲</button></div>
+ <div class="sm mut" style="margin-top:4px">Quien conecta primero crea el código con 🎲 y se lo pasa al otro por mensaje privado. No lo publiques.</div>
+ <div class="row" style="margin-top:10px"><button class="b" onclick="saveSy()">Conectar y sincronizar</button></div>`;p.style.display="block"}
+function closeSync(){const p=$("syp");if(p)p.style.display="none"}
+function toggleSync(){const p=$("syp");p.style.display=="block"?closeSync():openSync()}
+document.addEventListener("click",e=>{const p=$("syp");if(p&&p.style.display=="block"&&!p.contains(e.target)&&!$("sync").contains(e.target))closeSync()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSync()});
+function saveSy(){let u=$("sy_u").value.trim();const r=$("sy_r").value.trim().replace(/[^A-Za-z0-9_-]/g,"");
+ if(!u){toast("Pega la URL de tu base de datos de Firebase.",1);return}
+ if(r.length<12){toast("El código de sala debe tener al menos 12 letras o números. Pulsa 🎲 para crear uno.",1);return}
+ if(!/^https?:\/\//i.test(u))u="https://"+u;
+ try{u=new URL(u).origin}catch(e){toast("Esa URL no es válida. Debe verse como https://algo-default-rtdb.firebaseio.com",1);return}
+ if(!/(firebaseio\.com|firebasedatabase\.app)$/.test(new URL(u).hostname)){toast("Esa no es la URL de la base de datos. Debe terminar en firebaseio.com o firebasedatabase.app (pestaña Datos de Realtime Database).",1);return}
+ $("sy_u").value=u;$("sy_r").value=r;
+ try{localStorage.setItem(SYK,JSON.stringify({url:u,room:r}))}catch(e){}toast("Conectando…");syncNow(true)}
+function syErr(e){const m=String(e&&e.message||"");
+ if(/HTTP (401|403)/.test(m))return"Firebase rechazó el acceso: en Realtime Database → Reglas pega {\"rules\":{\".read\":false,\".write\":false,\"rooms\":{\"$room\":{\".read\":true,\".write\":true}}}} y pulsa Publicar.";
+ if(/HTTP 404/.test(m))return"No se encontró esa base de datos: revisa que la URL sea la de Realtime Database (no Firestore).";
+ if(/HTTP/.test(m))return"Firebase respondió con un error ("+m+").";
+ return"No hay conexión con esa URL: revisa que esté bien escrita y que tengas internet."}
+let syBusy=false,syT;
+function mergeRemote(r){let ch=false;if(!r||typeof r!="object")return false;const d=newP();
+ for(const k of["vero","diego"]){const rt=(r.pt||{})[k]||0;if(r.p&&r.p[k]&&rt>(S.pt[k]||0)){const x=r.p[k];S.p[k]=Object.assign(newP(),x,{res:Object.assign({},d.res,x.res),side:Object.assign({},d.side,x.side)});S.pt[k]=rt;ch=true}}
+ const rk=r.tasks||{},rt2=r.tt||{};for(const id in rt2){if(rt2[id]>(S.tt[id]||0)){S.tasks[id]=!!rk[id];S.tt[id]=rt2[id];ch=true}}
+ if((r.punt||0)>S.punt&&r.punish){S.punish=Object.assign(S.punish,r.punish);S.punt=r.punt;ch=true}
+ const rc=r.cm||{};for(const id in rc){const a=rc[id];if(a&&(!S.cm[id]||(a.t||0)>(S.cm[id].t||0))){S.cm[id]=a;ch=true}}
+ const rtl=r.tl||{};for(const id in rtl){const a=rtl[id];if(a&&(!S.tl[id]||(a.t||0)>(S.tl[id].t||0))){S.tl[id]=a;ch=true}}
+ const rsg=r.sg||{};for(const id in rsg){const a=rsg[id];if(a&&(!S.sg[id]||(a.t||0)>(S.sg[id].t||0))){S.sg[id]=a;ch=true}}
+ const rh=r.hg||{};for(const id in rh){const a=rh[id];if(a&&(!HG()[id]||(a.t||0)>(HG()[id].t||0))){S.hg[id]=a;ch=true}}
+ if(r.hgs&&r.hgs<(S.hgs||Infinity)){S.hgs=r.hgs;ch=true}
+ const ro=r.ov||{};for(const id in ro){const a=ro[id];if(a&&(!S.ov[id]||(a.t||0)>(S.ov[id].t||0))){S.ov[id]=a;ch=true}}
+  if(r.month&&r.month>S.month){S.month=r.month;ch=true}
+ return ch}
+async function syncNow(manual){const u=dbu();if(!u)return;if(syBusy){if(manual)setTimeout(()=>syncNow(true),700);return}syBusy=true;status("☁️ sincronizando…");
+ try{const g=await fetch(u);if(!g.ok)throw new Error("HTTP "+g.status);const r=await g.json();if(r&&r.error)throw new Error("HTTP 401");
+  const ch=mergeRemote(r);const b={};
+  for(const k of["vero","diego"]){b["p/"+k]=S.p[k];b["pt/"+k]=S.pt[k]||0}
+  for(const id in S.tt){b["tasks/"+id]=!!S.tasks[id];b["tt/"+id]=S.tt[id]}
+  for(const id in S.cm)b["cm/"+id]=S.cm[id];
+   for(const id in S.ov)b["ov/"+id]=S.ov[id];
+   for(const id in S.sg)b["sg/"+id]=S.sg[id];
+   for(const id in S.tl)b["tl/"+id]=S.tl[id];
+  for(const id in HG())b["hg/"+id]=S.hg[id];b.hgs=S.hgs;
+  b.punish=S.punish;b.punt=S.punt;b.month=S.month;
+  const w=await fetch(u,{method:"PATCH",body:JSON.stringify(b)});if(!w.ok)throw new Error("HTTP "+w.status);
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  const d=new Date();status("☁️ sincronizado "+d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"));
+  if(ch){const a=document.activeElement;if(!(a&&/INPUT|TEXTAREA/.test(a.tagName)))render()}
+  if(manual){toast("Sincronización conectada ✔");closeSync()}
+ }catch(e){const m=syErr(e);status("☁️ error: "+m.split(":")[0],1);toast(m,1)}
+ syBusy=false}
+setInterval(()=>syncNow(),20000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncNow()});
+function setRole(r){S.role=r;save();render()}
+seedProj();
+{const k=hgFixDeleted();if(k.length)save(k)}
+(async()=>{render();if(!dbu())status("☁️ sin sincronizar");await syncNow();rollMonths();{const k=hgFixDeleted();if(k.length)save(k)}render();syncNow()})();
