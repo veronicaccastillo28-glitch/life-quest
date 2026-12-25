@@ -343,3 +343,8 @@ ol li{margin-bottom:10px}
 .dy-notes textarea{width:100%}
 .tm{margin-top:8px;align-items:center;gap:8px}.tm input{width:72px}
 #tmAl{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(5,8,12,.8);padding:20px;text-align:center}
+.corcho{margin-top:20px;padding:14px;background:#9c6b3f;border:8px solid #5b3a1e;border-radius:6px;color:#fff}
+.notas{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:12px}
+.nota{position:relative;background:#fff3b8;color:#1c1608;padding:18px 12px 12px;box-shadow:0 4px 0 rgba(0,0,0,.3);overflow-wrap:anywhere}
+.nota::before{content:"";position:absolute;top:5px;left:50%;width:9px;height:9px;border-radius:50%;background:#d6403a}
+.nota a{color:#0b4f8a;font-weight:600}.nota .b.s{color:#fff}

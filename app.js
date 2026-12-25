@@ -9,8 +9,8 @@ const KEY="lifequest.v2";
 const newP=()=>({hearts:3,xp:0,monthXP:0,quota:150,missed:0,res:{dinero:0,tiempo:0,conocimientos:0,habilidades:0,contactos:0,experiencia:0,relacion:0},fund:0,side:{phone:0,upg:0},salaryFrom:"",salary:0,spinAt:0,fz:[]});
 let S=load(),tab="dash";
 function ym(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){s.tt=s.tt||{};s.cm=s.cm||{};s.ov=s.ov||{};s.sg=s.sg||{};s.tl=s.tl||{};s.pt=s.pt||{};s.punt=s.punt||0;s.hg=s.hg||{};s.hgs=s.hgs||Date.now();s.lg=s.lg||{};s.hb=s.hb||{};s.cd=s.cd||{};s.rt=s.rt||{};s.dy=s.dy||{};for(const k in s.p)s.p[k].res.relacion=s.p[k].res.relacion||0;return s}}catch(e){}
- return{role:null,p:{vero:newP(),diego:newP()},tasks:{},cm:{},ov:{},sg:{},tl:{},tt:{},pt:{},punt:0,hg:{},lg:{},hb:{},cd:{},rt:{},dy:{},hgs:Date.now(),month:ym(),punish:{vero:"Cena preparada por quien falló + 1 semana de tareas del hogar.",diego:"Cena preparada por quien falló + 1 semana de tareas del hogar."},updated:0}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){s.tt=s.tt||{};s.cm=s.cm||{};s.ov=s.ov||{};s.sg=s.sg||{};s.tl=s.tl||{};s.pt=s.pt||{};s.punt=s.punt||0;s.hg=s.hg||{};s.hgs=s.hgs||Date.now();s.lg=s.lg||{};s.hb=s.hb||{};s.cd=s.cd||{};s.rt=s.rt||{};s.dy=s.dy||{};s.rc=s.rc||{};for(const k in s.p)s.p[k].res.relacion=s.p[k].res.relacion||0;return s}}catch(e){}
+ return{role:null,p:{vero:newP(),diego:newP()},tasks:{},cm:{},ov:{},sg:{},tl:{},tt:{},pt:{},punt:0,hg:{},lg:{},hb:{},cd:{},rt:{},dy:{},rc:{},hgs:Date.now(),month:ym(),punish:{vero:"Cena preparada por quien falló + 1 semana de tareas del hogar.",diego:"Cena preparada por quien falló + 1 semana de tareas del hogar."},updated:0}}
 function save(keys){const t=Date.now();S.updated=t;for(const k of(keys||(S.role?[S.role]:[])))S.pt[k]=t;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(dbu()){clearTimeout(syT);syT=setTimeout(()=>syncNow(),1500)}}
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -112,9 +112,9 @@ const pendingFor=k=>availTasks(k).filter(t=>!S.tasks[t[0]]);
    g="camp": las de la pestaña Misiones · g="fam": las de la empresa de papá (se muestran aparte).
    Las de dinero no cuentan mientras estén bloqueadas por el sueldo. */
 function activeMissions(k){const L=k=="vero"?"V":"D",lk=moneyLocked(k),out=[];
- QUESTS.forEach(q=>{if(q.id=="caracas"||q.id==k)q.tasks.map(tkO).filter(Boolean).forEach(t=>{if((t[2]=="A"||t[2]==L)&&!S.tasks[t[0]]&&!(t[4]=="dinero"&&lk))out.push({t:t[1],g:"camp"})})});
+ QUESTS.forEach(q=>{if(q.id=="caracas"||q.id==k)q.tasks.map(tkO).filter(Boolean).forEach(t=>{if((t[2]=="A"||t[2]==L)&&!S.tasks[t[0]]&&!(t[4]=="dinero"&&lk))out.push({t:t[1],g:"camp",r:t[4],xp:t[3]})})});
  Object.values(S.cm).filter(m=>!m.del&&m.steps&&(m.owner==k||m.owner=="A")).sort((a,b)=>(a.c||0)-(b.c||0)).forEach(m=>{
-  if(m.proj&&!UNLOCKS[m.proj].cond())return;if(m.res=="dinero"&&lk)return;if(cmTasks(m).every(t=>S.tasks[t[0]]))return;out.push({t:m.title,g:m.proj?"fam":"camp"})});
+  if(m.proj&&!UNLOCKS[m.proj].cond())return;if(m.res=="dinero"&&lk)return;if(cmTasks(m).every(t=>S.tasks[t[0]]))return;out.push({t:m.title,g:m.proj?"fam":"camp",r:RES[m.res]?m.res:"experiencia",xp:cmTasks(m).filter(t=>!S.tasks[t[0]]).reduce((a,t)=>a+t[3],0)})});
  return out}
 function weekKey(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return x.getTime()}
 function streakWeeks(){const ws=new Set(allTasks().filter(t=>S.tasks[t[0]]&&S.tt[t[0]]).map(t=>weekKey(S.tt[t[0]])));
@@ -125,14 +125,14 @@ function streakWeeks(){const ws=new Set(allTasks().filter(t=>S.tasks[t[0]]&&S.tt
    La etapa mostrada sale del nivel del personaje activo (lvl), sin tocar el sistema de niveles. `hot` son las zonas clicables de cada computadora (viewBox 176x150). */
 const OFFICES=[{min:1,name:"Oficina inicial",img:"img/oficina.png",hot:{vero:"55.0,56.5 45.0,61.5 45.0,55.0 55.0,50.0",diego:"121.0,56.5 131.0,61.5 131.0,55.0 121.0,50.0"}}];
 function officeFor(k){const l=lvl(S.p[k]);let o=OFFICES[0];OFFICES.forEach(x=>{if(l>=x.min)o=x});return o}
-function profileHud(k){const p=S.p[k],am=activeMissions(k),act=am.filter(x=>x.g=="camp"),fam=am.filter(x=>x.g=="fam"),pct=Math.min(100,p.monthXP/p.quota*100),into=p.xp%250;
+function profileHud(k){const p=S.p[k],am=activeMissions(k),pct=Math.min(100,p.monthXP/p.quota*100),into=p.xp%250;
  return `<div class="card of-prof"><div class="kick2">👤 PERFIL</div>
  <div class="pbig">${avatar(k)}<div><h2>${NM[k].toUpperCase()}</h2>${hearts(p)}</div></div>
  <div class="of-lv"><span class="lvb">NV ${lvl(p)}</span><div class="of-lvbar"><div class="bar"><i style="width:${into/2.5}%"></i></div><div class="sm mut">${into}/250 XP al Nivel ${lvl(p)+1}</div></div></div>
  <div class="sec">⭐ XP del mes</div><div class="bar g"><i style="width:${pct}%"></i></div><div class="sm mut">${p.monthXP}/${p.quota} XP</div>
  <div class="sec">Recursos</div><div class="rgrid">${Object.entries(RES).map(([r,l])=>`<div class="rt" title="${esc(l)}"><i>${l.split(" ")[0]}</i><b>${r=="dinero"?"$"+p.res[r]:p.res[r]}</b></div>`).join("")}</div>
- <div class="sec">⚔️ Misiones activas · ${act.length}</div>${act.slice(0,3).map(x=>`<div class="sm ml">▸ ${esc(x.t)}</div>`).join("")||'<div class="sm mut">Sin misiones pendientes.</div>'}${act.length>3?`<div class="sm mut">y ${act.length-3} más en Misiones</div>`:""}
- ${fam.length?`<div class="sm mut" style="margin-top:6px">🚛 Empresa de papá: ${fam.length} misi${fam.length==1?"ón":"ones"} activa${fam.length==1?"":"s"}</div>`:""}</div>`}
+ <div class="sec">⚔️ Misiones activas · ${am.length}</div>${am.length?`<div class="sm mut">Puedes ganar ${am.reduce((a,x)=>a+x.xp,0)} XP</div>`:'<div class="sm mut">Sin misiones pendientes.</div>'}
+ ${Object.entries(RES).map(([r,l])=>{const g=am.filter(x=>x.r==r);return g.length?`<div class="sm" style="display:flex;justify-content:space-between;gap:8px;margin-top:8px"><b>${l}</b><b style="white-space:nowrap">${g.reduce((a,x)=>a+x.xp,0)} XP</b></div>${g.map(x=>`<div class="sm ml" style="display:flex;justify-content:space-between;gap:8px"><span>▸ ${x.g=="fam"?"🚛 ":""}${esc(x.t)}</span><span class="mut" style="white-space:nowrap">+${x.xp} XP</span></div>`).join("")}`:""}).join("")}</div>`}
 function dateHud(){const d=new Date();return `<div class="card of-date" aria-live="polite"><div class="hdm" id="hdMes">${MESES[d.getMonth()]} ${d.getFullYear()}</div><div class="hdd" id="hdDia">DÍA ${d.getDate()}</div><i class="hdw" id="hdDow">${DIAS[d.getDay()]}</i></div>`}
 function hotTip(e,c){const t=document.getElementById("hotTip");if(!t||c!==me())return;t.textContent="💻 Trabajo de "+NM[c];t.style.display="block";t.style.left=(e.clientX+16)+"px";t.style.top=(e.clientY-36)+"px"}
 function hotOff(){const t=document.getElementById("hotTip");if(t)t.style.display="none"}
@@ -550,13 +550,43 @@ function tmStart(hid){const k=me(),h=S.hb[hid];if(!k||!h)return;if(TM){toast("Ya
  TM={hid,k,start:Date.now(),dur:m*6e4,name:h.name};tmSave();render()}
 function tmStop(){TM=null;tmSave();render()}
 function beep(){try{if(navigator.vibrate)navigator.vibrate([300,100,300]);for(let i=0;i<3;i++){const o=tmAC.createOscillator(),t=tmAC.currentTime+i*.3;o.frequency.value=880;o.connect(tmAC.destination);o.start(t);o.stop(t+.18)}}catch(e){}}
-function tmEnd(){const{hid,k,name,dur}=TM,now=Date.now(),w=weekKey(now),i=(new Date(now).getDay()+6)%7;TM=null;tmSave();
- if(!cardOf(w,k)){const id=cdId(w,k),r=S.dy[id]||{id,w:wkId(w),k,d:{}},d=daysOf(w,k,hid);d[i]=true;r.d=r.d||{};r.d[hid]=d.map(x=>x?"1":"0").join("");r.t=now;S.dy[id]=r;save([])}
+function tmEnd(){const{hid,k,name,dur,rc}=TM,now=Date.now(),w=weekKey(now),i=(new Date(now).getDay()+6)%7;TM=null;tmSave();
+ if(rc)rcMark(rc,k);else if(!cardOf(w,k)){const id=cdId(w,k),r=S.dy[id]||{id,w:wkId(w),k,d:{}},d=daysOf(w,k,hid);d[i]=true;r.d=r.d||{};r.d[hid]=d.map(x=>x?"1":"0").join("");r.t=now;S.dy[id]=r;save([])}
  render();const a=document.createElement("div");a.id="tmAl";a.setAttribute("role","alertdialog");
  a.innerHTML=`<div class="card"><h2>⏰ ¡Tiempo cumplido!</h2><p>${esc(name)} · ${mmss(dur)}</p><button type="button" class="b">Parar alarma</button></div>`;
  document.body.appendChild(a);beep();let n=0;tmBeep=setInterval(()=>{if(++n<40)beep()},1500);
  a.querySelector("button").onclick=()=>{clearInterval(tmBeep);a.remove()}}
 setInterval(()=>{if(!TM)return;if(Date.now()-TM.start>=TM.dur){tmEnd();return}const e=$("tmT");if(e)e.textContent="⏱️ "+tmTxt()},500);
+
+/* ----- Corcho de ÉXITOS: recomendaciones (categoría ⏳ Tiempo) ----- */
+const RC_UP=10,RC_DO=20,RC_WEEK=3,RC_TYPES={leer:"📖 Leer",ver:"▶️ Ver",escuchar:"🎧 Escuchar",hacer:"💪 Hacer"};
+const rcLive=()=>Object.values(S.rc).filter(x=>!x.del).sort((a,b)=>b.c-a.c);
+const rcTodo=k=>rcLive().filter(x=>!(x.done||{})[k]);
+function rcCard(x,k){const done=(x.done||{})[k],on=TM&&TM.rc==x.id&&TM.k==k;
+ return `<div class="nota"><b>${esc(x.title)}</b><div class="sm">${RC_TYPES[x.type]||""} · ${x.min} min · ⏳ Tiempo · de ${NM[x.by]}</div><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Abrir enlace</a>
+ <div class="row tm">${done?"<b>✔ Ya la hiciste</b>":`${on?`<b id="tmT">⏱️ ${tmTxt()}</b><button type="button" class="b s" onclick="tmStop()">Detener</button>`:`<button type="button" class="b s" onclick="rcStart('${x.id}')">▶ Iniciar</button>`}<button type="button" class="b s" onclick="rcDone('${x.id}')">✔ La hice · +${RC_DO} XP</button>`}${x.by==k?`<button type="button" class="b s" onclick="rcDel('${x.id}')" aria-label="Quitar">🗑️</button>`:""}</div></div>`}
+function rcBoard(k){const l=rcLive();return `<div class="corcho"><div class="row" style="justify-content:space-between"><h2 style="margin:0">📌 ÉXITOS</h2><button class="b" onclick="openRc()">➕ Subir recomendación</button></div>
+ <div class="sm">Subir da +${RC_UP} XP (hasta ${RC_WEEK} por semana). Hacer una da +${RC_DO} XP.</div><div class="notas">${l.map(x=>rcCard(x,k)).join("")||"<div>Todavía no hay recomendaciones. Sube la primera.</div>"}</div></div>`}
+function openRc(){if(!me())return;const m=$("mm");editId=null;
+ m.firstElementChild.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Nueva recomendación</h2><button class="b s" onclick="closeMission()" aria-label="Cerrar">✕</button></div>
+ <label>Título</label><input type="text" id="rc_n" maxlength="80">
+ <label>Tipo de actividad</label><select id="rc_y">${Object.entries(RC_TYPES).map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}</select>
+ <label>¿Cuánto tiempo toma? (minutos)</label><input type="number" id="rc_m" min="1" max="600">
+ <label>Enlace de Substack, YouTube o PDF</label><input type="url" id="rc_u" maxlength="500" placeholder="https://...">
+ <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" onclick="closeMission()">Cancelar</button><button class="b" onclick="rcSave()">Subir</button></div>`;
+ m.style.display="flex"}
+function rcSave(){const k=me(),title=$("rc_n").value.trim(),min=parseInt($("rc_m").value),url=$("rc_u").value.trim();if(!k)return;
+ if(!title){toast("Escribe un título.",1);return}if(!(min>=1&&min<=600)){toast("Pon el tiempo en minutos (1 a 600).",1);return}
+ if(!/^https:\/\/\S+$/i.test(url)){toast("El enlace debe empezar por https://",1);return}
+ const t=Date.now(),id="rc"+t.toString(36)+Math.random().toString(36).slice(2,5),gana=Object.values(S.rc).filter(x=>x.by==k&&weekKey(x.c)==weekKey(t)).length<RC_WEEK;
+ S.rc[id]={id,by:k,title,type:$("rc_y").value,min,url,done:{},c:t,t};if(gana){S.p[k].xp+=RC_UP;S.p[k].monthXP+=RC_UP}
+ closeMission();save(gana?[k]:[]);render();toast("📌 Subida"+(gana?" · +"+RC_UP+" XP":""))}
+function rcMark(id,k){const x=S.rc[id];if(!x||x.del||(x.done||{})[k])return false;x.done=x.done||{};x.done[k]=x.t=Date.now();const p=S.p[k];p.xp+=RC_DO;p.monthXP+=RC_DO;p.res.tiempo++;save([k]);return true}
+function rcDone(id){const k=me();if(!k||!confirm("¿Ya hiciste esta actividad?"))return;if(rcMark(id,k)){if(TM&&TM.rc==id&&TM.k==k)tmStop();render();toast("✔ +"+RC_DO+" XP · +1 ⏳ Tiempo")}}
+function rcDel(id){const x=S.rc[id];if(!x||x.by!=me()||!confirm("¿Quitar esta recomendación?"))return;x.del=1;x.t=Date.now();save([]);render()}
+function rcStart(id){const k=me(),x=S.rc[id];if(!k||!x)return;if(TM){toast("Ya hay un temporizador en marcha.",1);return}
+ try{tmAC=tmAC||new(window.AudioContext||window.webkitAudioContext)();tmAC.resume()}catch(e){}
+ TM={rc:id,k,start:Date.now(),dur:x.min*6e4,name:x.title};tmSave();render()}
 
 /* ----- Vistas ----- */
 let cdView=null;
@@ -593,6 +623,7 @@ function vHab(){const k=me()||"vero",o=other(k),hs=hbMine(k),w=openWeek(),c=w!=n
  const cur=w!=null?wkId(w):"",hist=Object.values(S.cd).filter(x=>x.k==vk&&!(vk==k&&x.w==cur&&c)).sort((a,b)=>a.w<b.w?1:-1);
  return cover("","✅ Hábitos","Tu carta semanal: cómo te fue, qué agradeces y qué quieres mejorar")+(sg?songCard(sg):"")+
  `<div class="grid" style="align-items:start"><div class="card"><div class="row" style="justify-content:space-between"><div class="kick2" style="margin:0">🔁 MIS HÁBITOS · ${hs.length}</div><button class="b" onclick="openHabit()">➕ Nuevo hábito</button></div>${hs.map(h=>hbRow(h,k)).join("")||'<div class="sm mut" style="margin-top:8px">Todavía no tienes hábitos.</div>'}</div><div>${carta}${rtPanel(k)}</div></div>
+ ${rcBoard(k)}
  <h2 style="margin-top:20px">📚 Cartas anteriores</h2><div class="row" style="margin-bottom:10px"><button class="b ${vk==k?"":"s"}" onclick="cdView=null;render()">Mis cartas</button><button class="b ${vk==k?"s":""}" onclick="cdView='${o}';render()">Cartas de ${NM[o]}</button></div>
  ${vk!=k?'<div class="sm mut" style="margin-bottom:8px">Ves sus hábitos y su canción. Lo que agradece y lo que quiere mejorar es privado.</div>':""}
  ${hist.map(cardView).join("")||`<div class="card"><div class="sm mut">${vk==k?"Todavía no has enviado cartas.":NM[o]+" todavía no ha enviado cartas."}</div></div>`}`}
@@ -679,17 +710,14 @@ const rtCur=k=>rtOf(k).find(r=>r.status=="prop"||r.status=="active"||r.status=="
 const rtNextAt=k=>{const l=rtOf(k).find(r=>r.end);return l?l.end:0};
 const rtCanAsk=k=>S.p[k].hearts<3&&!rtCur(k)&&Date.now()>=rtNextAt(k);
 const rtToConfirm=k=>rtOf(other(k)).filter(r=>r.status=="claim");
-function rtPick(k,avoid){const o=other(k),hs=hbMine(k);if(!hs.length)return null;
- const last=Object.values(S.cd).filter(c=>c.k==k).sort((a,b)=>a.w<b.w?1:-1)[0];
- const weak=last?hs.filter(h=>last.answers[h.id]=="no"||last.answers[h.id]=="half"):[];
- let pairs=(weak.length?weak:hs).flatMap(h=>(RETOS[h.res]||RETOS.experiencia).map((t,i)=>({h,i,t})));
- if(avoid&&pairs.length>1)pairs=pairs.filter(x=>x.h.id+"/"+x.i!=avoid);
- const x=pairs[Math.floor(Math.random()*pairs.length)];
- return{hid:x.h.id,ti:x.i,text:x.t.split("{h}").join(x.h.name).split("{p}").join(NM[o])}}
+/* El reto sale del corcho de Éxitos: primero las de tu pareja que aún no has hecho. */
+function rtPick(k,avoid){let l=rcTodo(k);const de=l.filter(x=>x.by!=k);if(de.length)l=de;if(avoid&&rcTodo(k).length>1){l=l.filter(x=>x.id!=avoid);if(!l.length)l=rcTodo(k).filter(x=>x.id!=avoid)}
+ const x=l[Math.floor(Math.random()*l.length)];if(!x)return null;
+ return{hid:"rc",ti:x.id,url:x.url,text:(RC_TYPES[x.type]||"")+" «"+x.title+"» ("+x.min+" min) y cuéntaselo a "+NM[other(k)]}}
 function rtSet(r,o){Object.assign(r,o,{t:Date.now()});save();render()}
-function rtAsk(){const k=me();if(!k||!rtCanAsk(k))return;const x=rtPick(k);if(!x){toast("Crea al menos un hábito para recibir un reto.",1);return}
+function rtAsk(){const k=me();if(!k||!rtCanAsk(k))return;const x=rtPick(k);if(!x){toast("Sube una recomendación a Éxitos para recibir un reto.",1);return}
  const t=Date.now(),id="rt"+t.toString(36)+Math.random().toString(36).slice(2,5);S.rt[id]=Object.assign({id,k,status:"prop",swapped:false,c:t,t},x);save();render()}
-function rtSwap(id){const r=S.rt[id];if(!r||r.k!=me()||r.status!="prop"||r.swapped)return;const x=rtPick(r.k,r.hid+"/"+r.ti);if(x)rtSet(r,Object.assign(x,{swapped:true}))}
+function rtSwap(id){const r=S.rt[id];if(!r||r.k!=me()||r.status!="prop"||r.swapped)return;const x=rtPick(r.k,r.ti);if(x)rtSet(r,Object.assign(x,{swapped:true}))}
 function rtAccept(id){const r=S.rt[id];if(!r||r.k!=me()||r.status!="prop")return;const t=Date.now();rtSet(r,{status:"active",start:t,end:t+RT_DAYS*864e5});toast("🎯 Reto aceptado: tienes 7 días")}
 function rtClaim(id){const r=S.rt[id];if(!r||r.k!=me()||r.status!="active")return;rtSet(r,{status:"claim",claimAt:Date.now()});toast("Le pedimos a "+NM[other(r.k)]+" que lo confirme")}
 function rtConfirm(id,ok){const r=S.rt[id];if(!r||r.k==me()||r.status!="claim")return;
@@ -706,9 +734,10 @@ function rtPanel(k){const r=rtCur(k),o=other(k),cf=rtToConfirm(k),p=S.p[k],last=
  else if(r&&r.status=="claim")h=`<div class="tv">${esc(r.text)}</div><div class="sm mut">⏳ Esperando que ${NM[o]} confirme que lo hiciste.</div>`;
  else if(last&&last.status=="done"&&Date.now()<last.end)h=`<div class="tv">🎉 Reto completado: +1 vida</div><div class="sm mut">${esc(last.text)}</div>${p.hearts<3?`<div class="sm mut" style="margin-top:4px">Podrás pedir otro reto el ${dTxt(last.end)}.</div>`:""}`;
  else if(p.hearts>=3)h=`<div class="sm mut">Tienes tus 3 vidas. Si pierdes una, aquí podrás pedir un reto para recuperarla.</div>`;
- else if(!hbMine(k).length)h=`<div class="sm mut">Crea un hábito para poder recibir retos.</div>`;
- else if(rtCanAsk(k))h=`<div class="sm mut">Te falta${3-p.hearts>1?"n":""} ${3-p.hearts} vida${3-p.hearts>1?"s":""}. Pide un reto que refuerce uno de tus hábitos.</div><div class="row" style="margin-top:8px"><button class="b" onclick="rtAsk()">🎯 Pedir reto</button></div>`;
+ else if(!rcTodo(k).length)h=`<div class="sm mut">Para recibir un reto hace falta una recomendación sin hacer en 📌 Éxitos (Hábitos).</div>`;
+ else if(rtCanAsk(k))h=`<div class="sm mut">Te falta${3-p.hearts>1?"n":""} ${3-p.hearts} vida${3-p.hearts>1?"s":""}. Pide un reto del corcho de Éxitos.</div><div class="row" style="margin-top:8px"><button class="b" onclick="rtAsk()">🎯 Pedir reto</button></div>`;
  else h=`<div class="sm mut">${last&&last.status=="fail"?"El último reto no se completó a tiempo. ":""}Podrás pedir otro reto el ${dTxt(rtNextAt(k))}.</div>`;
+ if(r&&r.url)h+=`<div class="sm"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Abrir la recomendación</a></div>`;
  const c2=cf.map(x=>`<div class="mis"><div class="sm mut">${NM[x.k]} dice que completó su reto:</div><b>${esc(x.text)}</b><div class="row" style="margin-top:8px"><button class="b" onclick="rtConfirm('${x.id}',true)">✅ Confirmar</button><button class="b s" onclick="rtConfirm('${x.id}',false)">Todavía no</button></div></div>`).join("");
  return `<div class="card ${cf.length||(r&&r.status!="claim")?"me":""}"><div class="kick2">🎯 RETO SEMANAL</div>${h}${c2}</div>`}
 
@@ -764,7 +793,7 @@ function openMore(){const k=me(),m=$("mm");
  m.style.display="flex"}
 
 /* ================= HOGAR ================= */
-const HG_ADD={cp:2,xp:5},HG_DONE={cp:3,xp:5},HG_GOAL=10,HG_KIT="img/cocina.png";
+const HG_ADD={cp:2,xp:0},HG_DONE={cp:3,xp:5},HG_GOAL=10,HG_KIT="img/cocina.png";
 // posiciones (viewBox 176x150): bote, bolsas y campana en cada escenario
 const HG_OFF={bin:[140,118],bags:[120,138],bell:[151,106]},HG_KIT_P={bin:[140,118],bags:[120,138],bell:[151,106]};
 let hgWho="A";
@@ -792,8 +821,8 @@ function hgCalc(){
 const hgXP=(k,n)=>{const p=S.p[k];p.xp=Math.max(0,p.xp+n);p.monthXP=Math.max(0,p.monthXP+n);p.hxp=Math.max(0,(p.hxp||0)+n)};
 function hgAdd(x,ic){const k=me();if(!k)return;x=String(x||"").trim();if(!x){toast("Escribe la tarea.",1);return}
  const id="hg"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t=Date.now();
- HG()[id]={id,x,ic:ic||"🧹",w:hgWho,by:k,a:t,dn:0,r:0,t};hgXP(k,HG_ADD.xp);save([k]);
- toast("🏠 Tarea añadida · +"+HG_ADD.cp+" 🧹 · +"+HG_ADD.xp+" ⭐ XP Hogar");render()}
+ HG()[id]={id,x,ic:ic||"🧹",w:hgWho,by:k,a:t,dn:0,r:0,ax:HG_ADD.xp,t};save([k]);
+ toast("🏠 Tarea añadida · +"+HG_ADD.cp+" 🧹");render()}
 const hgIdea=i=>hgAdd(HG_IDEAS[i][1],HG_IDEAS[i][0]);
 function hgAddTx(){const e=$("hgTx");hgAdd(e&&e.value)}
 function hgDone(id){const k=me(),x=HG()[id];if(!k||!x)return;const t=Date.now();let first=false;
@@ -802,15 +831,25 @@ function hgDone(id){const k=me(),x=HG()[id];if(!k||!x)return;const t=Date.now();
 /* Eliminar una tarea del hogar equivale a "no completada": se descuenta el XP que dio (alta y finalización) y,
    como los puntos de limpieza se derivan del registro (hgCalc ignora las eliminadas), el contador compartido se recalcula solo. */
 function hgRefund(x){const ks=[],ok=k=>k&&S.p[k];
- if(!x.rf){x.rf=1;if(ok(x.by)){hgXP(x.by,-HG_ADD.xp);ks.push(x.by)}}
+ if(!x.rf){x.rf=1;if(ok(x.by)){hgXP(x.by,-hgAx(x));ks.push(x.by)}}
  if(x.r&&!x.rr){x.rr=1;const k=x.rb||x.by;if(ok(k)){hgXP(k,-HG_DONE.xp);ks.push(k)}}
  return ks}
 function hgFixDeleted(){const ks=[];Object.values(HG()).forEach(x=>{if(x.del)ks.push(...hgRefund(x))});return[...new Set(ks)]}
 /* Devuelve el XP de limpieza que falte según el registro de tareas (p. ej. si otro dispositivo lo pisó al sincronizar). */
-function hgRestore(k){if(!k)return false;let n=0;Object.values(HG()).forEach(x=>{if(x.del)return;if(!x.rf&&x.by==k)n+=HG_ADD.xp;if(x.r&&!x.rr&&(x.rb||x.by)==k)n+=HG_DONE.xp});
+function hgRestore(k){if(!k)return false;let n=0;Object.values(HG()).forEach(x=>{if(x.del)return;if(!x.rf&&x.by==k)n+=hgAx(x);if(x.r&&!x.rr&&(x.rb||x.by)==k)n+=HG_DONE.xp});
  const dif=n-(S.p[k].hxp||0);if(dif<=0)return false;hgXP(k,dif);S.pt[k]=Date.now();return true}
+/* XP que dio una tarea al añadirla: las anteriores a este cambio dieron 5; las nuevas, 0. */
+function hgAx(x){return x.ax!=null?x.ax:5}
+function hgEdit(id){const x=HG()[id];if(!x||!me())return;const m=$("mm");editId=null;
+ m.firstElementChild.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Editar tarea del hogar</h2><button class="b s" onclick="closeMission()" aria-label="Cerrar">✕</button></div>
+ <label>Tarea</label><input type="text" id="hg_e" maxlength="80" value="${esc(x.x)}">
+ <label>¿Quién?</label><select id="hg_w">${[["A","Ambos"],["V","Vero"],["D","Diego"]].map(([v,l])=>`<option value="${v}" ${x.w==v?"selected":""}>${l}</option>`).join("")}</select>
+ <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" onclick="closeMission()">Cancelar</button><button class="b" onclick="hgSaveEdit('${id}')">Guardar cambios</button></div>`;
+ m.style.display="flex"}
+function hgSaveEdit(id){const x=HG()[id],v=$("hg_e").value.trim();if(!x||x.del)return;if(!v){toast("Escribe la tarea.",1);return}
+ x.x=v;x.w=$("hg_w").value;x.t=Date.now();closeMission();save([]);render();toast("Tarea actualizada ✔")}
 function hgDel(id){const x=HG()[id];if(!x||!confirm("¿Eliminar esta tarea?"))return;
- const cp=(x.rf?0:HG_ADD.cp)+(x.r?HG_DONE.cp:0),xp=(x.rf?0:HG_ADD.xp)+(x.r&&!x.rr?HG_DONE.xp:0),ks=hgRefund(x);
+ const cp=(x.rf?0:HG_ADD.cp)+(x.r?HG_DONE.cp:0),xp=(x.rf?0:hgAx(x))+(x.r&&!x.rr?HG_DONE.xp:0),ks=hgRefund(x);
  x.del=1;x.t=Date.now();save(ks.length?ks:undefined);
  toast("🗑️ Tarea eliminada"+(cp||xp?" · −"+cp+" 🧹 · −"+xp+" ⭐ XP":""));render()}
 function hgSetWho(w){hgWho=w;document.querySelectorAll(".hg-who button").forEach(b=>b.classList.toggle("on",b.dataset.w==w))}
@@ -826,14 +865,14 @@ function hgPanel(k){const c=hgCalc(),pe=hgList().filter(x=>!x.dn),av=hgFor(k);
  <div class="sm">📋 Pendientes: <b>${pe.length}</b> · Disponibles para ti: <b>${av.length}</b></div>${av.slice(0,3).map(x=>`<div class="sm ml">▸ ${x.ic} ${esc(x.x)}</div>`).join("")}
  <div style="margin-top:8px"><button class="b s" onclick="tab='hogar';render()">Ir a Hogar</button></div></div>`}
 function hgTask(x){const w=x.w=="A"?"Ambos":x.w=="V"?"Vero":"Diego";
- return `<div class="hg-task ${x.dn?"done":""}"><input type="checkbox" ${x.dn?"checked":""} onchange="hgDone('${x.id}')" aria-label="Completar"><span>${x.ic} ${esc(x.x)}<br><small class="mut">👤 ${w} · ${x.dn?"✔ Completada":"⏳ Pendiente"}</small></span><button class="b s" onclick="hgDel('${x.id}')" title="Eliminar">🗑️</button></div>`}
+ return `<div class="hg-task ${x.dn?"done":""}"><input type="checkbox" ${x.dn?"checked":""} onchange="hgDone('${x.id}')" aria-label="Completar"><span>${x.ic} ${esc(x.x)}<br><small class="mut">👤 ${w} · ${x.dn?"✔ Completada":"⏳ Pendiente"}</small></span><button class="b s" onclick="hgEdit('${x.id}')" title="Editar" aria-label="Editar">✏️</button><button class="b s" onclick="hgDel('${x.id}')" title="Eliminar">🗑️</button></div>`}
 function vHogar(){const k=me()||"vero",p=S.p[k],c=hgCalc(),ls=hgList(),pe=ls.filter(x=>!x.dn);
  const who=[["A","Ambos"],["V","Vero"],["D","Diego"]];
  return `<div class="hg"><div>
  <div class="card"><div class="kick2">📋 TAREAS DEL HOGAR · ${pe.length} pendientes</div><div class="sm mut">¿Quién?</div><div class="hg-who">${who.map(([a,l])=>`<button data-w="${a}" class="${hgWho==a?"on":""}" onclick="hgSetWho('${a}')">${l}</button>`).join("")}</div>
  <div class="hg-row"><input type="text" id="hgTx" placeholder="Nueva tarea de hogar…" maxlength="80" onkeydown="if(event.key==='Enter')hgAddTx()"><button class="b s" onclick="hgAddTx()">Agregar ➕</button></div>
  <div style="margin-top:8px">${ls.length?ls.slice().sort((a,b)=>a.dn-b.dn||a.a-b.a).map(hgTask).join(""):'<div class="sm mut">Aún no hay tareas. ¡Elige una idea!</div>'}</div></div>
- <div class="card"><div class="kick2">RECOMPENSAS</div><div class="sm"><b>Por agregar una tarea:</b><br>+${HG_ADD.cp} 🧹 limpieza · +${HG_ADD.xp} ⭐ XP Hogar</div><div class="sm" style="margin-top:6px"><b>Por completarla:</b><br>+${HG_DONE.cp} 🧹 limpieza · +${HG_DONE.xp} ⭐ XP Hogar</div></div>
+ <div class="card"><div class="kick2">RECOMPENSAS</div><div class="sm"><b>Por agregar una tarea:</b><br>+${HG_ADD.cp} 🧹 limpieza</div><div class="sm" style="margin-top:6px"><b>Por completarla:</b><br>+${HG_DONE.cp} 🧹 limpieza · +${HG_DONE.xp} ⭐ XP Hogar</div></div>
  <div class="card hg-ideas"><div class="kick2">💡 IDEAS DE TAREAS DE HOGAR</div><div class="sm mut">Toca una idea para convertirla en tarea (se asigna según «¿Quién?»).</div>${HG_IDEAS.map((x,i)=>`<button class="hg-idea" onclick="hgIdea(${i})"><span>${x[0]} ${x[1]}</span><b>➕</b></button>`).join("")}</div>
  </div><div class="hg-stage">${dateHud()}<div class="hg-scene"><img class="hg-img" src="${HG_KIT}" alt="Cocina pixel art con ventana a las montañas de Caracas">${hgScene(k,HG_KIT_P)}</div></div>
  <div><div class="card hg-red"><div class="kick2">🧹 LIMPIEZA SEMANAL${c.bags?" · 🗑️ ×"+c.bags:""}</div><div class="hg-pts">${c.pts} / ${c.goal} puntos</div>${hgBar(c)}<div class="hg-msg">${hgMsg(c)}</div></div></div></div>`}
@@ -885,6 +924,7 @@ function mergeRemote(r){let ch=false;if(!r||typeof r!="object")return false;cons
  const rhb=r.hb||{};for(const id in rhb){const a=rhb[id];if(a&&(!S.hb[id]||(a.updated||0)>(S.hb[id].updated||0))){S.hb[id]=a;ch=true}}
  /* Cartas: una carta enviada de verdad siempre gana a una marcada como "no se envió a tiempo". */
  const rdy=r.dy||{};for(const id in rdy){const a=rdy[id];if(a&&(!S.dy[id]||(a.t||0)>(S.dy[id].t||0))){S.dy[id]=a;ch=true}}
+ const rrc=r.rc||{};for(const id in rrc){const a=rrc[id];if(!a)continue;const l=S.rc[id],done=Object.assign({},a.done,l&&l.done);if(!l||(a.t||0)>(l.t||0)||Object.keys(done).length>Object.keys(l.done||{}).length){S.rc[id]=Object.assign({},l&&(l.t||0)>=(a.t||0)?l:a,{done});ch=true}}
  const rrt=r.rt||{};for(const id in rrt){const a=rrt[id];if(a&&(!S.rt[id]||(a.t||0)>(S.rt[id].t||0))){S.rt[id]=a;ch=true}}
  const rcd=r.cd||{};for(const id in rcd){const a=rcd[id],l=S.cd[id];if(a&&a.answers&&(!l||(l.missed&&!a.missed)||(!!l.missed==!!a.missed&&(a.t||0)>(l.t||0)))){S.cd[id]=a;ch=true}}
  const rtl=r.tl||{};for(const id in rtl){const a=rtl[id];if(a&&(!S.tl[id]||(a.t||0)>(S.tl[id].t||0))){S.tl[id]=a;ch=true}}
@@ -907,6 +947,7 @@ async function syncNow(manual){const u=dbu();if(!u)return;if(syBusy){if(manual)s
    for(const id in S.hb)b["hb/"+id]=S.hb[id];
    for(const id in S.cd)b["cd/"+id]=S.cd[id];
    for(const id in S.rt)b["rt/"+id]=S.rt[id];
+   for(const id in S.rc)b["rc/"+id]=S.rc[id];
    for(const id in S.dy)b["dy/"+id]=S.dy[id];
   for(const id in HG())b["hg/"+id]=S.hg[id];b.hgs=S.hgs;
   b.punish=S.punish;b.punt=S.punt;b.month=S.month;
