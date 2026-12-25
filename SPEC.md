@@ -477,3 +477,10 @@ Como al llegar a 0 vidas se vuelve al nivel 1, perder todo también devuelve la 
 ## 12. Preguntas abiertas
 
 Ninguna. Todas las decisiones están en la sección 11.
+
+## 13. Cambios del 26 dic 2026
+
+- La carta semanal muestra si se cumplió la limpieza de la casa (10 puntos en esa semana). No da XP ni quita vidas.
+- Nuevo recurso 💞 Relación.
+- La equivalencia de una sugerencia la propone siempre quien recibe la solicitud, y la aprueba quien la envió.
+- Los hábitos de ⏳ Tiempo tienen temporizador en el Centro de mando. Al terminar suena una alarma y se marca el día.

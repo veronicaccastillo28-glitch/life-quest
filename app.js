@@ -6,10 +6,10 @@ document.documentElement.style.setProperty("--scene","url('"+BG+"')");
 /* ================= ESTADO ================= */
 /* v2: versión nueva que empieza de cero. No lee los datos guardados por la versión anterior (lifequest.v1). */
 const KEY="lifequest.v2";
-const newP=()=>({hearts:3,xp:0,monthXP:0,quota:150,missed:0,res:{dinero:0,tiempo:0,conocimientos:0,habilidades:0,contactos:0,experiencia:0},fund:0,side:{phone:0,upg:0},salaryFrom:"",salary:0,spinAt:0,fz:[]});
+const newP=()=>({hearts:3,xp:0,monthXP:0,quota:150,missed:0,res:{dinero:0,tiempo:0,conocimientos:0,habilidades:0,contactos:0,experiencia:0,relacion:0},fund:0,side:{phone:0,upg:0},salaryFrom:"",salary:0,spinAt:0,fz:[]});
 let S=load(),tab="dash";
 function ym(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){s.tt=s.tt||{};s.cm=s.cm||{};s.ov=s.ov||{};s.sg=s.sg||{};s.tl=s.tl||{};s.pt=s.pt||{};s.punt=s.punt||0;s.hg=s.hg||{};s.hgs=s.hgs||Date.now();s.lg=s.lg||{};s.hb=s.hb||{};s.cd=s.cd||{};s.rt=s.rt||{};s.dy=s.dy||{};return s}}catch(e){}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){s.tt=s.tt||{};s.cm=s.cm||{};s.ov=s.ov||{};s.sg=s.sg||{};s.tl=s.tl||{};s.pt=s.pt||{};s.punt=s.punt||0;s.hg=s.hg||{};s.hgs=s.hgs||Date.now();s.lg=s.lg||{};s.hb=s.hb||{};s.cd=s.cd||{};s.rt=s.rt||{};s.dy=s.dy||{};for(const k in s.p)s.p[k].res.relacion=s.p[k].res.relacion||0;return s}}catch(e){}
  return{role:null,p:{vero:newP(),diego:newP()},tasks:{},cm:{},ov:{},sg:{},tl:{},tt:{},pt:{},punt:0,hg:{},lg:{},hb:{},cd:{},rt:{},dy:{},hgs:Date.now(),month:ym(),punish:{vero:"Cena preparada por quien falló + 1 semana de tareas del hogar.",diego:"Cena preparada por quien falló + 1 semana de tareas del hogar."},updated:0}}
 function save(keys){const t=Date.now();S.updated=t;for(const k of(keys||(S.role?[S.role]:[])))S.pt[k]=t;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(dbu()){clearTimeout(syT);syT=setTimeout(()=>syncNow(),1500)}}
 const $=id=>document.getElementById(id);
@@ -326,7 +326,7 @@ function saveCfg(){const k=me();if(!k)return;const old=cfgNow(k),nw={};
 const SG_MAX=10,other=k=>k=="vero"?"diego":"vero";
 const nextYm=()=>{const d=new Date();return ym(new Date(d.getFullYear(),d.getMonth()+1,1))};
 const sgDoer=s=>s.who=="me"?s.by:s.to, sgOwes=s=>s.who=="me"?s.to:s.by;
-function sgWait(s){if(s.status=="req")return s.to;if(s.status=="rev")return s.eq?sgDoer(s):sgOwes(s);return null}
+function sgWait(s){if(s.status=="req")return s.to;if(s.status=="rev")return s.eq?other(s.eq.by||sgOwes(s)):s.to;return null}
 const sgLive=()=>Object.values(S.sg).filter(s=>!s.del);
 const sgCount=(k,m)=>sgLive().filter(s=>s.by==k&&s.month==m).length;
 const sgPending=k=>sgLive().filter(s=>!s.hide&&sgWait(s)==k).length;
@@ -341,8 +341,8 @@ function sgCard(s,k){const dr=sgDoer(s),ow=sgOwes(s),w=sgWait(s),mine=w==k,rej=s
  let ins="",btn="";
  if(s.status=="req"&&mine){if(s.who=="me"){ins=`${NM[s.by]} quiere hacer esta tarea. Propón una tarea equivalente para ti.`;btn=`<button class="b" onclick="openEq('${s.id}')">↔ Proponer equivalencia</button><button class="b s" onclick="sgReject('${s.id}')">Rechazar</button>`}
   else{ins=`${NM[s.by]} quiere que tú hagas esta tarea. ¿La aceptas?`;btn=`<button class="b" onclick="sgAccept('${s.id}')">✅ Aceptar</button><button class="b s" onclick="sgReject('${s.id}')">Rechazar</button>`}}
- else if(s.status=="rev"&&!s.eq&&mine){ins=`${NM[sgDoer(s)]} aceptó la tarea. Propón una tarea equivalente para ti.`;btn=`<button class="b" onclick="openEq('${s.id}')">↔ Proponer mi equivalencia</button>`}
- else if(s.status=="rev"&&s.eq&&mine){ins=`Revisa la equivalencia propuesta por ${NM[ow]}.`;btn=`<button class="b" onclick="sgApprove('${s.id}')">✅ Aprobar equivalencia</button><button class="b s" onclick="sgBack('${s.id}')">↩ Pedir otra</button>`}
+ else if(s.status=="rev"&&!s.eq&&mine){ins=`Propón la tarea equivalente que hará ${ow==k?"tu persona":NM[ow]}.`;btn=`<button class="b" onclick="openEq('${s.id}')">↔ Proponer equivalencia</button>`}
+ else if(s.status=="rev"&&s.eq&&mine){ins=`Revisa la equivalencia propuesta por ${NM[s.eq.by||ow]}.`;btn=`<button class="b" onclick="sgApprove('${s.id}')">✅ Aprobar equivalencia</button><button class="b s" onclick="sgBack('${s.id}')">↩ Pedir otra</button>`}
  else if(!rej)ins=`⏳ Esperando a ${NM[w]}…`;
  if(s.status=="req"&&s.by==k)btn+=`<button class="b s" onclick="sgCancel('${s.id}')">Cancelar sugerencia</button>`;
  if(rej&&s.by==k)btn=`<button class="b s" onclick="sgHide('${s.id}')">Entendido</button>`;
@@ -381,11 +381,11 @@ function createSug(){const k=me()||"vero",g=i=>$(i).value.trim(),task=g("sg_t"),
 function sgMine(id,st){const s=S.sg[id],k=me();if(!s||!k||sgWait(s)!=k||(st&&s.status!=st)){toast("Esta sugerencia ya no está a la espera de tu respuesta.",1);render();return null}return s}
 function sgSet(s,o){Object.assign(s,o,{t:Date.now()});save();render()}
 function sgReject(id){const s=sgMine(id);if(!s)return;if(!confirm("¿Rechazar esta sugerencia?"))return;sgSet(s,{status:"rej"})}
-function sgAccept(id){const s=sgMine(id,"req");if(!s)return;sgSet(s,{status:"rev",note:""});toast("Aceptada: ahora "+NM[sgOwes(s)]+" propone su equivalencia")}
+function sgAccept(id){const s=sgMine(id,"req");if(!s)return;sgSet(s,{status:"rev",note:""});toast("Aceptada: ahora propón la equivalencia")}
 function openEq(id){const s=sgMine(id);if(!s||s.eq)return;const lo=Math.round(s.xp*.75),hi=Math.round(s.xp*1.25),m=$("mm");
  m.firstElementChild.innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Proponer equivalencia</h2><button class="b s" onclick="closeMission()" aria-label="Cerrar">✕</button></div>
- <div class="sm mut">Tarea propuesta: <b>${esc(s.task)}</b> · ${s.xp} XP. Tu equivalencia es para ${NM[sgOwes(s)]}; puede ser de otro tema, pero con un esfuerzo similar.</div>
- <label>¿Qué tarea equivalente harás?</label><input type="text" id="eq_t" maxlength="120">
+ <div class="sm mut">Tarea propuesta: <b>${esc(s.task)}</b> · ${s.xp} XP. La hará ${NM[sgOwes(s)]}; puede ser de otro tema, pero con un esfuerzo similar.</div>
+ <label>${sgOwes(s)==me()?"¿Qué tarea equivalente harás?":"¿Qué tarea equivalente hará "+NM[sgOwes(s)]+"?"}</label><input type="text" id="eq_t" maxlength="120">
  <label>XP (entre ${lo} y ${hi} para mantener el equilibrio)</label><input type="number" id="eq_x" min="${lo}" max="${hi}" value="${s.xp}">
  <label>Categoría</label><select id="eq_r">${Object.entries(RES).map(([r,l])=>`<option value="${r}" ${r=="experiencia"?"selected":""}>${l}</option>`).join("")}</select>
  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="b s" onclick="closeMission()">Cancelar</button><button class="b" onclick="saveEq('${id}')">Enviar equivalencia</button></div>`;
@@ -393,7 +393,7 @@ function openEq(id){const s=sgMine(id);if(!s||s.eq)return;const lo=Math.round(s.
 function saveEq(id){const s=sgMine(id);if(!s||s.eq)return;const task=$("eq_t").value.trim(),xp=parseInt($("eq_x").value),lo=Math.round(s.xp*.75),hi=Math.round(s.xp*1.25);
  if(!task){toast("Escribe la tarea equivalente.",1);return}
  if(!(xp>=lo&&xp<=hi)){toast("Para equilibrar, el XP debe estar entre "+lo+" y "+hi+".",1);return}
- closeMission();sgSet(s,{eq:{task,xp,res:$("eq_r").value},status:"rev",note:""});toast("Equivalencia enviada ✔")}
+ closeMission();sgSet(s,{eq:{task,xp,res:$("eq_r").value,by:me()},status:"rev",note:""});toast("Equivalencia enviada ✔")}
 function sgBack(id){const s=sgMine(id,"rev");if(!s||!s.eq)return;sgSet(s,{eq:null,status:s.who=="me"?"req":"rev",note:"La equivalencia anterior no convenció: propón otra."})}
 function sgApprove(id){const s=sgMine(id,"rev");if(!s||!s.eq)return;const n=Date.now(),a=sgDoer(s),b=sgOwes(s);
  const mk=(sfx,o,title,xp,res,pair,pt)=>{const mid="sg"+id+sfx;S.cm[mid]={id:mid,owner:o,title,why:"Equivale a «"+pair+"» ("+NM[pt]+")",due:s.month,xp,res,steps:[title],c:n,t:n,sug:id,sugBy:s.by}};
@@ -430,6 +430,11 @@ const hbForWeek=(k,w)=>{const end=hgDay(w,7);return hbLive().filter(h=>(h.owner=
 const cdPending=k=>{const w=openWeek();return w!=null&&!cardOf(w,k)&&hbForWeek(k,w).length>0};
 const ansXP=(a,xp)=>a=="yes"?xp:a=="half"?Math.ceil(xp/2):0;
 const losesLife=ans=>{const v=Object.values(ans);return v.includes("no")||v.filter(x=>x=="half").length>=3};
+/* Limpieza de la casa de la semana w (solo informa: no da XP ni quita vidas). */
+function hgWeek(w){const end=hgDay(w,7),inW=t=>t>=w&&t<end;let pts=0;const done=[];
+ Object.values(HG()).forEach(x=>{if(x.del)return;if(!x.rf&&inW(x.a))pts+=HG_ADD.cp;if(x.r&&inW(x.rt||x.a)){pts+=HG_DONE.cp;done.push(x.x||x.t||"")}});
+ return{pts,done,ok:pts>=HG_GOAL}}
+function hgLine(w){const c=hgWeek(w),n=c.done.filter(Boolean);return `<div class="mis"><b>🧹 Limpieza de la casa: ${c.ok?"✅ Cumplida":"❌ No cumplida"}</b><div class="sm mut">${c.pts}/${HG_GOAL} puntos entre los dos${n.length?" · "+n.map(esc).join(", "):""}</div></div>`}
 /* Guarda la carta, suma XP y recursos, y aplica la pérdida de vida si corresponde. */
 function applyCard(k,w,answers,extra){const hs=hbForWeek(k,w),p=S.p[k],ans={};let xp=0;
  hs.forEach(h=>{const a=ANS[answers[h.id]]?answers[h.id]:"no";ans[h.id]=a;xp+=ansXP(a,h.xp);if(a!="no"&&p.res[h.res]!=null)p.res[h.res]++});
@@ -524,10 +529,34 @@ function dayToggle(hid,i){const k=me();if(!k)return;const w=trackWeek(k);
 function dayPanel(k){const w=trackWeek(k),hs=hbForWeek(k,w),sent=cardOf(w,k),now=Date.now();
  const head=`<div class="kick2">✅ MIS HÁBITOS · ${wkTxt(w)}</div>`;
  if(!hs.length)return `<div class="card">${head}<div class="sm mut">Crea tu primer hábito para marcar los días.</div><button class="b" style="margin-top:8px" onclick="tab='hab';render()">Ir a Hábitos</button></div>`;
- const rows=hs.map(h=>{const days=daysOf(w,k,h.id);return `<div class="cd-h" data-dh="${h.id}"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="cd-n">${h.icon} ${esc(h.name)}</div><span class="dy-n sm mut">${daysTxt(days.filter(Boolean).length)}</span></div><div class="dys">${DL.map((l,i)=>`<button type="button" class="dy ${days[i]?"on":""}" aria-pressed="${days[i]}" aria-label="${DIAS[(i+1)%7].toLowerCase()} ${dTxt(hgDay(w,i))}" ${sent||hgDay(w,i)>now?"disabled":""} onclick="dayToggle('${h.id}',${i})">${l}</button>`).join("")}</div></div>`}).join("");
+ const rows=hs.map(h=>{const days=daysOf(w,k,h.id);return `<div class="cd-h" data-dh="${h.id}"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="cd-n">${h.icon} ${esc(h.name)}</div><span class="dy-n sm mut">${daysTxt(days.filter(Boolean).length)}</span></div><div class="dys">${DL.map((l,i)=>`<button type="button" class="dy ${days[i]?"on":""}" aria-pressed="${days[i]}" aria-label="${DIAS[(i+1)%7].toLowerCase()} ${dTxt(hgDay(w,i))}" ${sent||hgDay(w,i)>now?"disabled":""} onclick="dayToggle('${h.id}',${i})">${l}</button>`).join("")}</div>${h.res=="tiempo"?tmRow(h,k):""}</div>`}).join("");
  let notes="";
  if(!sent){const d=draft(k,w);notes=`<details class="dy-notes" ${d.good||d.improve?"open":""}><summary>Adelantar mi carta</summary><label>Lo que hice bien 🙏</label><textarea maxlength="600" oninput="cdTx('good',this)">${esc(d.good)}</textarea><label>Qué puedo mejorar</label><textarea maxlength="600" oninput="cdTx('improve',this)">${esc(d.improve)}</textarea><div class="sm mut">Se guarda en este móvil y aparece en tu carta.</div></details>`}
- return `<div class="card">${head}<div class="sm mut">${sent?"Carta enviada: esta semana ya no se puede cambiar.":"Toca los días en que lo hiciste."}</div>${rows}${notes}</div>`}
+ return `<div class="card">${head}<div class="sm mut">${sent?"Carta enviada: esta semana ya no se puede cambiar.":"Toca los días en que lo hiciste."}</div>${rows}${hgLine(w)}${notes}</div>`}
+
+/* ----- Temporizador para hábitos de ⏳ Tiempo ----- */
+const TMK="lifequest.v2.timer";
+let TM=null,tmAC=null,tmBeep=0;
+try{TM=JSON.parse(localStorage.getItem(TMK))}catch(e){}
+const tmSave=()=>{try{TM?localStorage.setItem(TMK,JSON.stringify(TM)):localStorage.removeItem(TMK)}catch(e){}};
+const mmss=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+pad2(s%60)};
+const tmMin=h=>h.min||parseInt((h.name.match(/(\d+)\s*min/i)||[])[1])||10;
+const tmTxt=()=>mmss(Math.min(Date.now()-TM.start,TM.dur))+" de "+mmss(TM.dur);
+function tmRow(h,k){const on=TM&&TM.hid==h.id&&TM.k==k;
+ return `<div class="row tm">${on?`<b id="tmT">⏱️ ${tmTxt()}</b><button type="button" class="b s" onclick="tmStop()">Detener</button>`:`<input type="number" id="tm_${h.id}" min="1" max="600" value="${tmMin(h)}" aria-label="Minutos"><span class="sm mut">min</span><button type="button" class="b s" onclick="tmStart('${h.id}')">▶ Iniciar temporizador</button>`}</div>`}
+function tmStart(hid){const k=me(),h=S.hb[hid];if(!k||!h)return;if(TM){toast("Ya hay un temporizador en marcha.",1);return}
+ const m=Math.max(1,Math.min(600,parseInt($("tm_"+hid).value)||10));h.min=m;h.updated=Date.now();save();
+ try{tmAC=tmAC||new(window.AudioContext||window.webkitAudioContext)();tmAC.resume()}catch(e){}
+ TM={hid,k,start:Date.now(),dur:m*6e4,name:h.name};tmSave();render()}
+function tmStop(){TM=null;tmSave();render()}
+function beep(){try{if(navigator.vibrate)navigator.vibrate([300,100,300]);for(let i=0;i<3;i++){const o=tmAC.createOscillator(),t=tmAC.currentTime+i*.3;o.frequency.value=880;o.connect(tmAC.destination);o.start(t);o.stop(t+.18)}}catch(e){}}
+function tmEnd(){const{hid,k,name,dur}=TM,now=Date.now(),w=weekKey(now),i=(new Date(now).getDay()+6)%7;TM=null;tmSave();
+ if(!cardOf(w,k)){const id=cdId(w,k),r=S.dy[id]||{id,w:wkId(w),k,d:{}},d=daysOf(w,k,hid);d[i]=true;r.d=r.d||{};r.d[hid]=d.map(x=>x?"1":"0").join("");r.t=now;S.dy[id]=r;save([k])}
+ render();const a=document.createElement("div");a.id="tmAl";a.setAttribute("role","alertdialog");
+ a.innerHTML=`<div class="card"><h2>⏰ ¡Tiempo cumplido!</h2><p>${esc(name)} · ${mmss(dur)}</p><button type="button" class="b">Parar alarma</button></div>`;
+ document.body.appendChild(a);beep();let n=0;tmBeep=setInterval(()=>{if(++n<40)beep()},1500);
+ a.querySelector("button").onclick=()=>{clearInterval(tmBeep);a.remove()}}
+setInterval(()=>{if(!TM)return;if(Date.now()-TM.start>=TM.dur){tmEnd();return}const e=$("tmT");if(e)e.textContent="⏱️ "+tmTxt()},500);
 
 /* ----- Vistas ----- */
 let cdView=null;
@@ -539,6 +568,7 @@ function cardForm(k,w){const d=draft(k,w),hs=hbForWeek(k,w),prev=cardOf(hgDay(w,
  <h3 style="margin-top:14px">1. ¿Cumpliste tus hábitos?</h3>
  ${hs.map(h=>`<div class="cd-h" data-h="${h.id}"><div class="cd-n">${h.icon} ${esc(h.name)} <span class="tag">+${h.xp} XP</span></div><div class="sm mut" style="margin-bottom:6px">Marcaste ${daysTxt(daysCount(w,k,h.id))} esta semana</div><div class="cd-o">${Object.entries(ANS).map(([a,[e,l]])=>`<button type="button" class="opt ${a} ${d.answers[h.id]==a?"on":""}" data-a="${a}" onclick="cdSet('${h.id}','${a}')">${e} ${l}</button>`).join("")}</div></div>`).join("")}
  <div class="sm mut">✅ Sí: XP completo · 🟡 Más o menos: mitad del XP · ❌ No: 0 XP. Un ❌ o tres 🟡 quitan 1 vida.</div>
+ ${hgLine(w)}
  <h3 style="margin-top:14px">2. Lo que hice bien 🙏</h3><div class="sm mut">Agradécete algo de esta semana. Solo lo ves tú.</div><textarea id="cd_g" maxlength="600" oninput="cdTx('good',this)">${esc(d.good)}</textarea>
  <h3 style="margin-top:14px">3. Qué puedo mejorar la próxima semana</h3><div class="sm mut">Te lo recordaremos en la próxima carta. Solo lo ves tú.</div><textarea id="cd_i" maxlength="600" oninput="cdTx('improve',this)">${esc(d.improve)}</textarea>
  <h3 style="margin-top:14px">4. 🎵 Canción que me recordó a ${o} <span class="mut sm">(opcional)</span></h3><div class="sm mut">En Spotify: Compartir → Copiar enlace. ${o} la verá durante toda la semana que viene.</div>
@@ -550,6 +580,7 @@ function cardForm(k,w){const d=draft(k,w),hs=hbForWeek(k,w),prev=cardOf(hgDay(w,
 function cardView(c){const mine=c.k==me(),hs=Object.keys(c.answers||{}).map(id=>S.hb[id]).filter(Boolean);
  return `<div class="card carta ${c.missed?"late":""}"><div class="row" style="justify-content:space-between"><div class="kick2" style="margin:0">✉️ ${wkTxt(wkFromId(c.w))}</div><span class="sm">${c.missed?"⌛ No se envió a tiempo · ":""}+${c.xp} XP${c.lifeLost?" · −1 ❤️":""}${c.freezeUsed?" · ❄️ congelador usado":""}</span></div>
  ${hs.map(h=>{const a=ANS[c.answers[h.id]]||ANS.no;return `<div class="pcm2"><span>${h.icon} ${esc(h.name)}</span><span>${a[0]} ${a[1]}</span></div>`}).join("")}
+ ${hgLine(wkFromId(c.w))}
  ${mine&&c.good?`<div class="sec">🙏 Lo que hice bien</div><div>${esc(c.good)}</div>`:""}
  ${mine&&c.improve?`<div class="sec">📈 Qué puedo mejorar</div><div>${esc(c.improve)}</div>`:""}
  ${c.song&&c.song.url?`<div class="sec">🎵 Canción para ${NM[other(c.k)]}</div><div>${esc(c.song.title||"Canción")} · <a href="${esc(c.song.url)}" target="_blank" rel="noopener noreferrer">Escuchar en Spotify</a></div>`:""}</div>`}

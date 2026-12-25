@@ -341,3 +341,5 @@ ol li{margin-bottom:10px}
 .dy-n{white-space:nowrap}
 .dy-notes{margin-top:8px}.dy-notes summary{cursor:pointer;font-weight:600;padding:6px 0}
 .dy-notes textarea{width:100%}
+.tm{margin-top:8px;align-items:center;gap:8px}.tm input{width:72px}
+#tmAl{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(5,8,12,.8);padding:20px;text-align:center}
