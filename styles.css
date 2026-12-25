@@ -331,3 +331,13 @@ ol li{margin-bottom:10px}
  input[type=month],input[type=number],input[type=text],input[type=url],input[type=password],textarea,select{font-size:16px;min-height:44px}
  .hero2{padding:12px 4px 10px}
 }
+
+/* Avance diario de hábitos (Centro de mando) */
+.dys{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dy{min-height:36px;padding:0;background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:6px;font:600 .85rem "IBM Plex Sans",sans-serif;cursor:pointer}
+.dy.on{background:var(--ok);border-color:var(--ok);color:var(--ink)}
+.dy:disabled{opacity:.4;cursor:default}
+.dy:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
+.dy-n{white-space:nowrap}
+.dy-notes{margin-top:8px}.dy-notes summary{cursor:pointer;font-weight:600;padding:6px 0}
+.dy-notes textarea{width:100%}

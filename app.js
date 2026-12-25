@@ -9,8 +9,8 @@ const KEY="lifequest.v2";
 const newP=()=>({hearts:3,xp:0,monthXP:0,quota:150,missed:0,res:{dinero:0,tiempo:0,conocimientos:0,habilidades:0,contactos:0,experiencia:0},fund:0,side:{phone:0,upg:0},salaryFrom:"",salary:0,spinAt:0,fz:[]});
 let S=load(),tab="dash";
 function ym(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){s.tt=s.tt||{};s.cm=s.cm||{};s.ov=s.ov||{};s.sg=s.sg||{};s.tl=s.tl||{};s.pt=s.pt||{};s.punt=s.punt||0;s.hg=s.hg||{};s.hgs=s.hgs||Date.now();s.lg=s.lg||{};s.hb=s.hb||{};s.cd=s.cd||{};s.rt=s.rt||{};return s}}catch(e){}
- return{role:null,p:{vero:newP(),diego:newP()},tasks:{},cm:{},ov:{},sg:{},tl:{},tt:{},pt:{},punt:0,hg:{},lg:{},hb:{},cd:{},rt:{},hgs:Date.now(),month:ym(),punish:{vero:"Cena preparada por quien falló + 1 semana de tareas del hogar.",diego:"Cena preparada por quien falló + 1 semana de tareas del hogar."},updated:0}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){s.tt=s.tt||{};s.cm=s.cm||{};s.ov=s.ov||{};s.sg=s.sg||{};s.tl=s.tl||{};s.pt=s.pt||{};s.punt=s.punt||0;s.hg=s.hg||{};s.hgs=s.hgs||Date.now();s.lg=s.lg||{};s.hb=s.hb||{};s.cd=s.cd||{};s.rt=s.rt||{};s.dy=s.dy||{};return s}}catch(e){}
+ return{role:null,p:{vero:newP(),diego:newP()},tasks:{},cm:{},ov:{},sg:{},tl:{},tt:{},pt:{},punt:0,hg:{},lg:{},hb:{},cd:{},rt:{},dy:{},hgs:Date.now(),month:ym(),punish:{vero:"Cena preparada por quien falló + 1 semana de tareas del hogar.",diego:"Cena preparada por quien falló + 1 semana de tareas del hogar."},updated:0}}
 function save(keys){const t=Date.now();S.updated=t;for(const k of(keys||(S.role?[S.role]:[])))S.pt[k]=t;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(dbu()){clearTimeout(syT);syT=setTimeout(()=>syncNow(),1500)}}
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -138,7 +138,7 @@ function hotTip(e,c){const t=document.getElementById("hotTip");if(!t||c!==me())r
 function hotOff(){const t=document.getElementById("hotTip");if(t)t.style.display="none"}
 function vDash(){const k=me()||"vero",o=officeFor(k);
  const hs=["vero","diego"].map(c=>c==k?`<polygon class="hs own" points="${o.hot[c]}" tabindex="0" role="button" aria-label="Abrir la computadora de ${NM[c]}" onclick="openPC('${c}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPC('${c}')}" onmousemove="hotTip(event,'${c}')" onmouseleave="hotOff()" onblur="hotOff()"/>`:`<polygon class="hs" points="${o.hot[c]}"/>`).join("");
- return `<div class="of"><div class="of-l">${profileHud(k)}${songFor(k)?songCard(songFor(k)):""}${cdPanel(k)}${rtPanel(k)}${hgPanel(k)}</div><div class="of-stage" data-office="${OFFICES.indexOf(o)}">${dateHud()}<div class="of-tag"><b>🏢 ${esc(o.name).toUpperCase()}</b><span class="sm mut">Crecerá al subir de nivel</span></div><div class="of-scene"><img class="of-img" src="${o.img}" alt="Oficina de Vero y Diego trabajando juntos"><svg class="of-hot" viewBox="0 0 176 150">${hs}</svg>${hgScene(k,HG_OFF)}</div><div class="cta"><button class="b" onclick="tab='camp';render()">¡A por mis misiones!</button></div><div id="hotTip"></div></div></div>`}
+ return `<div class="of"><div class="of-l">${profileHud(k)}${dayPanel(k)}${songFor(k)?songCard(songFor(k)):""}${cdPanel(k)}${rtPanel(k)}${hgPanel(k)}</div><div class="of-stage" data-office="${OFFICES.indexOf(o)}">${dateHud()}<div class="of-tag"><b>🏢 ${esc(o.name).toUpperCase()}</b><span class="sm mut">Crecerá al subir de nivel</span></div><div class="of-scene"><img class="of-img" src="${o.img}" alt="Oficina de Vero y Diego trabajando juntos"><svg class="of-hot" viewBox="0 0 176 150">${hs}</svg>${hgScene(k,HG_OFF)}</div><div class="cta"><button class="b" onclick="tab='camp';render()">¡A por mis misiones!</button></div><div id="hotTip"></div></div></div>`}
 /* ventana de computadora: Current Quest / Next Milestone */
 let pcK=null,pcT=0;
 /* Tarjeta "Current Level": nivel del personaje (sube cada 250 XP). */
@@ -507,6 +507,28 @@ function saveHabit(){const k=me();if(!k)return;const n=$("hb_n").value.trim();if
 function archHabit(id){const h=S.hb[id],k=me();if(!hbCanEdit(h,k))return;if(!confirm("¿Archivar «"+h.name+"»? Deja de salir en las cartas nuevas, pero sigue en las anteriores."))return;
  h.archived=true;h.archivedAt=Date.now();h.updated=h.archivedAt;save();render()}
 
+/* ----- Avance diario: días en que se hizo cada hábito. No da XP ni quita vidas; ayuda a llenar la carta. ----- */
+const DL=["L","M","X","J","V","S","D"];
+/* El lunes, mientras falte enviar la carta, se sigue mostrando la semana pasada. */
+const trackWeek=k=>cdPending(k)?openWeek():weekKey(Date.now());
+const daysOf=(w,k,hid)=>{const r=S.dy[cdId(w,k)],s=(r&&r.d&&r.d[hid])||"";return DL.map((_,i)=>s[i]=="1")};
+const daysCount=(w,k,hid)=>daysOf(w,k,hid).filter(Boolean).length;
+const daysTxt=n=>n+(n==1?" día":" días");
+function dayToggle(hid,i){const k=me();if(!k)return;const w=trackWeek(k);
+ if(cardOf(w,k)||hgDay(w,i)>Date.now()||!hbForWeek(k,w).some(h=>h.id==hid)){render();return}
+ const days=daysOf(w,k,hid);days[i]=!days[i];
+ const id=cdId(w,k),r=S.dy[id]||{id,w:wkId(w),k,d:{}};r.d=r.d||{};r.d[hid]=days.map(x=>x?"1":"0").join("");r.t=Date.now();S.dy[id]=r;save();
+ const row=document.querySelector('[data-dh="'+hid+'"]');if(!row){render();return}
+ const b=row.querySelectorAll(".dy")[i];b.classList.toggle("on",days[i]);b.setAttribute("aria-pressed",days[i]);
+ row.querySelector(".dy-n").textContent=daysTxt(days.filter(Boolean).length)}
+function dayPanel(k){const w=trackWeek(k),hs=hbForWeek(k,w),sent=cardOf(w,k),now=Date.now();
+ const head=`<div class="kick2">✅ MIS HÁBITOS · ${wkTxt(w)}</div>`;
+ if(!hs.length)return `<div class="card">${head}<div class="sm mut">Crea tu primer hábito para marcar los días.</div><button class="b" style="margin-top:8px" onclick="tab='hab';render()">Ir a Hábitos</button></div>`;
+ const rows=hs.map(h=>{const days=daysOf(w,k,h.id);return `<div class="cd-h" data-dh="${h.id}"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="cd-n">${h.icon} ${esc(h.name)}</div><span class="dy-n sm mut">${daysTxt(days.filter(Boolean).length)}</span></div><div class="dys">${DL.map((l,i)=>`<button type="button" class="dy ${days[i]?"on":""}" aria-pressed="${days[i]}" aria-label="${DIAS[(i+1)%7].toLowerCase()} ${dTxt(hgDay(w,i))}" ${sent||hgDay(w,i)>now?"disabled":""} onclick="dayToggle('${h.id}',${i})">${l}</button>`).join("")}</div></div>`}).join("");
+ let notes="";
+ if(!sent){const d=draft(k,w);notes=`<details class="dy-notes" ${d.good||d.improve?"open":""}><summary>Adelantar mi carta</summary><label>Lo que hice bien 🙏</label><textarea maxlength="600" oninput="cdTx('good',this)">${esc(d.good)}</textarea><label>Qué puedo mejorar</label><textarea maxlength="600" oninput="cdTx('improve',this)">${esc(d.improve)}</textarea><div class="sm mut">Se guarda en este móvil y aparece en tu carta.</div></details>`}
+ return `<div class="card">${head}<div class="sm mut">${sent?"Carta enviada: esta semana ya no se puede cambiar.":"Toca los días en que lo hiciste."}</div>${rows}${notes}</div>`}
+
 /* ----- Vistas ----- */
 let cdView=null;
 function hbRow(h,k){const st=hbStreak(h,k);
@@ -515,7 +537,7 @@ function cardForm(k,w){const d=draft(k,w),hs=hbForWeek(k,w),prev=cardOf(hgDay(w,
  return `<div class="card carta me"><div class="kick2">✉️ CARTA DE LA SEMANA · ${wkTxt(w)}</div><div class="sm mut">Puedes enviarla hasta el lunes ${dTxt(hgDay(w,7))} a las 23:59. Después no se puede corregir.</div>
  ${prev&&prev.improve?`<div class="mis"><div class="sm mut">📌 La semana pasada te propusiste mejorar:</div><b>${esc(prev.improve)}</b></div>`:""}
  <h3 style="margin-top:14px">1. ¿Cumpliste tus hábitos?</h3>
- ${hs.map(h=>`<div class="cd-h" data-h="${h.id}"><div class="cd-n">${h.icon} ${esc(h.name)} <span class="tag">+${h.xp} XP</span></div><div class="cd-o">${Object.entries(ANS).map(([a,[e,l]])=>`<button type="button" class="opt ${a} ${d.answers[h.id]==a?"on":""}" data-a="${a}" onclick="cdSet('${h.id}','${a}')">${e} ${l}</button>`).join("")}</div></div>`).join("")}
+ ${hs.map(h=>`<div class="cd-h" data-h="${h.id}"><div class="cd-n">${h.icon} ${esc(h.name)} <span class="tag">+${h.xp} XP</span></div><div class="sm mut" style="margin-bottom:6px">Marcaste ${daysTxt(daysCount(w,k,h.id))} esta semana</div><div class="cd-o">${Object.entries(ANS).map(([a,[e,l]])=>`<button type="button" class="opt ${a} ${d.answers[h.id]==a?"on":""}" data-a="${a}" onclick="cdSet('${h.id}','${a}')">${e} ${l}</button>`).join("")}</div></div>`).join("")}
  <div class="sm mut">✅ Sí: XP completo · 🟡 Más o menos: mitad del XP · ❌ No: 0 XP. Un ❌ o tres 🟡 quitan 1 vida.</div>
  <h3 style="margin-top:14px">2. Lo que hice bien 🙏</h3><div class="sm mut">Agradécete algo de esta semana. Solo lo ves tú.</div><textarea id="cd_g" maxlength="600" oninput="cdTx('good',this)">${esc(d.good)}</textarea>
  <h3 style="margin-top:14px">3. Qué puedo mejorar la próxima semana</h3><div class="sm mut">Te lo recordaremos en la próxima carta. Solo lo ves tú.</div><textarea id="cd_i" maxlength="600" oninput="cdTx('improve',this)">${esc(d.improve)}</textarea>
@@ -828,6 +850,7 @@ function mergeRemote(r){let ch=false;if(!r||typeof r!="object")return false;cons
  const rlg=r.lg||{};for(const id in rlg){if(rlg[id]&&!S.lg[id]){S.lg[id]=rlg[id];ch=true}}
  const rhb=r.hb||{};for(const id in rhb){const a=rhb[id];if(a&&(!S.hb[id]||(a.updated||0)>(S.hb[id].updated||0))){S.hb[id]=a;ch=true}}
  /* Cartas: una carta enviada de verdad siempre gana a una marcada como "no se envió a tiempo". */
+ const rdy=r.dy||{};for(const id in rdy){const a=rdy[id];if(a&&(!S.dy[id]||(a.t||0)>(S.dy[id].t||0))){S.dy[id]=a;ch=true}}
  const rrt=r.rt||{};for(const id in rrt){const a=rrt[id];if(a&&(!S.rt[id]||(a.t||0)>(S.rt[id].t||0))){S.rt[id]=a;ch=true}}
  const rcd=r.cd||{};for(const id in rcd){const a=rcd[id],l=S.cd[id];if(a&&a.answers&&(!l||(l.missed&&!a.missed)||(!!l.missed==!!a.missed&&(a.t||0)>(l.t||0)))){S.cd[id]=a;ch=true}}
  const rtl=r.tl||{};for(const id in rtl){const a=rtl[id];if(a&&(!S.tl[id]||(a.t||0)>(S.tl[id].t||0))){S.tl[id]=a;ch=true}}
@@ -850,6 +873,7 @@ async function syncNow(manual){const u=dbu();if(!u)return;if(syBusy){if(manual)s
    for(const id in S.hb)b["hb/"+id]=S.hb[id];
    for(const id in S.cd)b["cd/"+id]=S.cd[id];
    for(const id in S.rt)b["rt/"+id]=S.rt[id];
+   for(const id in S.dy)b["dy/"+id]=S.dy[id];
   for(const id in HG())b["hg/"+id]=S.hg[id];b.hgs=S.hgs;
   b.punish=S.punish;b.punt=S.punt;b.month=S.month;
   const w=await fetch(u,{method:"PATCH",body:JSON.stringify(b)});if(!w.ok)throw new Error("HTTP "+w.status);

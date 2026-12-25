@@ -188,7 +188,7 @@ Cosas que no se harán en esta versión. Se pueden pensar para una versión futu
 
 ## 6. Hábitos: la carta semanal
 
-Los hábitos recurrentes se siguen **una vez a la semana** con una carta tipo diario (journaling). No hay check-in diario.
+Los hábitos recurrentes se siguen **una vez a la semana** con una carta tipo diario (journaling). En el Centro de mando se puede ir adelantando la semana: marcar los días (L a D) en que se hizo cada hábito y escribir lo que se hizo bien y qué mejorar. Los días no dan XP ni quitan vidas: la respuesta ✅ / 🟡 / ❌ se elige al llenar la carta. Los días se sincronizan (`S.dy`); los textos quedan como borrador en el dispositivo.
 
 **Diferencia con una misión:** la misión se hace una vez y termina. El hábito se repite todas las semanas.
 
