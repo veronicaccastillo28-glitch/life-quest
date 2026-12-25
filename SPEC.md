@@ -154,15 +154,15 @@ Lista de lo que hay que modificar en `Life Quest.html` para llegar a la v1.
 
 **Nuevo**
 - [x] Confirmación e historial de cambios manuales en Ajustes (sección 4).
-- [ ] Pestaña ✅ Hábitos con la carta semanal (sección 6).
-- [ ] Canción de la semana con reproductor y botón de Spotify (sección 6).
+- [x] Pestaña ✅ Hábitos con la carta semanal (sección 6).
+- [x] Canción de la semana con reproductor y botón de Spotify (sección 6).
 - [ ] Reto semanal para recuperar vidas (sección 7).
 - [ ] Ruleta con burbuja 🎁 arrastrable y congeladores de corazón (sección 7).
 - [ ] Botón y pantallas del tutorial (sección 8).
 - [ ] Publicación en GitHub Pages como `index.html` (sección 9).
 
 **Cambia**
-- [ ] Las vidas se pierden solo por la carta semanal. (Hecho: la cuota mensual ya no quita vidas. Falta la carta, en la fase 3.)
+- [x] Las vidas se pierden solo por la carta semanal.
 - [x] Se quitan las 7 etapas del PUDO (Levels 1 a 7) y sus tareas.
 - [x] En la computadora de la oficina, "Current Quest" pasa a mostrar tu próxima misión pendiente, y "Current Level" tu nivel de personaje.
 - [x] Al llegar a 0 vidas: volver al nivel 1 y aplicar el castigo.
@@ -404,19 +404,19 @@ Como al llegar a 0 vidas se vuelve al nivel 1, perder todo también devuelve la 
 
 ## 10. Criterios de aceptación
 
-- [ ] Vero crea el hábito "Leer 20 min" (10 XP) y aparece en su carta de la semana.
-- [ ] En la carta, cada hábito tiene las opciones ✅ Sí, 🟡 Más o menos y ❌ No.
-- [ ] ✅ da 10 XP, 🟡 da 5 XP y ❌ da 0 XP.
-- [ ] La carta tiene debajo "Lo que hice bien" y "Qué puedo mejorar", y no se envía sin responder todos los hábitos.
-- [ ] Solo se puede enviar una carta por jugador y semana.
-- [ ] La canción es opcional. Un enlace que no empiece por `https://open.spotify.com/` no se guarda.
-- [ ] Si Vero pone una canción en su carta, a Diego le sale la tarjeta con "Escuchar en Spotify" durante toda la semana siguiente, y después desaparece del Centro de mando.
-- [ ] Lo escrito en "Qué puedo mejorar" aparece como recordatorio en la carta de la semana siguiente.
-- [ ] Si la carta tiene al menos un ❌, se pierde 1 vida. Con dos ❌ se sigue perdiendo solo 1.
-- [ ] Una carta con 2 🟡 y ningún ❌ no quita vida. Con 3 🟡 quita 1 vida.
-- [ ] La carta se puede enviar desde el domingo hasta el lunes a las 23:59, y no se puede corregir después.
-- [ ] Diego no ve "Lo que hice bien" ni "Qué puedo mejorar" de Vero, pero sí su checklist y su canción.
-- [ ] Si se pasa el plazo sin enviar la carta, todos los hábitos cuentan como ❌.
+- [x] Vero crea el hábito "Leer 20 min" (10 XP) y aparece en su carta de la semana.
+- [x] En la carta, cada hábito tiene las opciones ✅ Sí, 🟡 Más o menos y ❌ No.
+- [x] ✅ da 10 XP, 🟡 da 5 XP y ❌ da 0 XP.
+- [x] La carta tiene debajo "Lo que hice bien" y "Qué puedo mejorar", y no se envía sin responder todos los hábitos.
+- [x] Solo se puede enviar una carta por jugador y semana.
+- [x] La canción es opcional. Un enlace que no empiece por `https://open.spotify.com/` no se guarda.
+- [x] Si Vero pone una canción en su carta, a Diego le sale la tarjeta con "Escuchar en Spotify" durante toda la semana siguiente, y después desaparece del Centro de mando.
+- [x] Lo escrito en "Qué puedo mejorar" aparece como recordatorio en la carta de la semana siguiente.
+- [x] Si la carta tiene al menos un ❌, se pierde 1 vida. Con dos ❌ se sigue perdiendo solo 1.
+- [x] Una carta con 2 🟡 y ningún ❌ no quita vida. Con 3 🟡 quita 1 vida.
+- [x] La carta se puede enviar desde el domingo hasta el lunes a las 23:59, y no se puede corregir después.
+- [x] Diego no ve "Lo que hice bien" ni "Qué puedo mejorar" de Vero, pero sí su checklist y su canción.
+- [x] Si se pasa el plazo sin enviar la carta, todos los hábitos cuentan como ❌.
 - [x] Al llegar a 0 vidas el jugador vuelve al nivel 1 con 0 XP y 3 vidas.
 - [ ] Con un congelador guardado, cerrar la semana sin cumplir un hábito no resta vida y gasta un congelador.
 - [ ] La ruleta solo se puede girar una vez cada 48 horas y no se puede girar con 3 congeladores guardados.
@@ -429,10 +429,10 @@ Como al llegar a 0 vidas se vuelve al nivel 1, perder todo también devuelve la 
 - [x] No completar la cuota mensual no quita vidas.
 - [x] Cambiar XP o vidas en Ajustes pide confirmación y aparece en el historial para los dos.
 - [x] El castigo acordado solo aparece al llegar a 0 vidas.
-- [ ] La tarjeta de la canción muestra el reproductor de Spotify y el botón "Escuchar en Spotify".
+- [x] La tarjeta de la canción muestra el reproductor de Spotify y el botón "Escuchar en Spotify".
 - [ ] La burbuja 🎁 se arrastra con el dedo y el ratón, y mantiene su posición al recargar.
-- [ ] Diego no puede llenar la carta de Vero.
-- [ ] Los hábitos de "Ambos" salen en las dos cartas y cada uno responde por sí mismo.
+- [x] Diego no puede llenar la carta de Vero.
+- [x] Los hábitos de "Ambos" salen en las dos cartas y cada uno responde por sí mismo.
 - [ ] Una carta enviada desde el móvil de Vero se ve en el de Diego tras sincronizar.
 - [ ] Cada persona puede enviar como máximo 10 sugerencias por mes. La número 11 no se puede enviar.
 - [ ] Al aprobar una equivalencia, las dos tareas aparecen en Misiones de cada uno.
