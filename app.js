@@ -9,8 +9,8 @@ const KEY="lifequest.v2";
 const newP=()=>({hearts:3,xp:0,monthXP:0,quota:150,missed:0,res:{dinero:0,tiempo:0,conocimientos:0,habilidades:0,contactos:0,experiencia:0},fund:0,side:{phone:0,upg:0},salaryFrom:"",salary:0});
 let S=load(),tab="dash";
 function ym(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){s.tt=s.tt||{};s.cm=s.cm||{};s.ov=s.ov||{};s.sg=s.sg||{};s.tl=s.tl||{};s.pt=s.pt||{};s.punt=s.punt||0;s.hg=s.hg||{};s.hgs=s.hgs||Date.now();return s}}catch(e){}
- return{role:null,p:{vero:newP(),diego:newP()},tasks:{},cm:{},ov:{},sg:{},tl:{},tt:{},pt:{},punt:0,hg:{},hgs:Date.now(),month:ym(),punish:{vero:"Cena preparada por quien falló + 1 semana de tareas del hogar.",diego:"Cena preparada por quien falló + 1 semana de tareas del hogar."},updated:0}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.p){s.tt=s.tt||{};s.cm=s.cm||{};s.ov=s.ov||{};s.sg=s.sg||{};s.tl=s.tl||{};s.pt=s.pt||{};s.punt=s.punt||0;s.hg=s.hg||{};s.hgs=s.hgs||Date.now();s.lg=s.lg||{};return s}}catch(e){}
+ return{role:null,p:{vero:newP(),diego:newP()},tasks:{},cm:{},ov:{},sg:{},tl:{},tt:{},pt:{},punt:0,hg:{},lg:{},hgs:Date.now(),month:ym(),punish:{vero:"Cena preparada por quien falló + 1 semana de tareas del hogar.",diego:"Cena preparada por quien falló + 1 semana de tareas del hogar."},updated:0}}
 function save(keys){const t=Date.now();S.updated=t;for(const k of(keys||(S.role?[S.role]:[])))S.pt[k]=t;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(dbu()){clearTimeout(syT);syT=setTimeout(()=>syncNow(),1500)}}
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -19,11 +19,18 @@ const allTasks=()=>[...QUESTS.flatMap(q=>q.tasks.map(tkO).filter(Boolean)),...Ob
 const fundTotal=s=>s.p.vero.fund+s.p.diego.fund;
 const me=()=>S.role;
 
-/* Cierre automático de mes: resta corazón si no se llegó a la cuota */
-function rollMonths(){let c=0;while(S.month<ym()&&c++<60){
- if(S.month>="2026-11")for(const k of["vero","diego"]){const p=S.p[k];if(p.monthXP<p.quota){p.hearts=Math.max(0,p.hearts-1);p.missed++}p.monthXP=0}
- else for(const k of["vero","diego"])S.p[k].monthXP=0;
- const [y,m]=S.month.split("-").map(Number);S.month=ym(new Date(y,m,1))}save(["vero","diego"])}
+/* Cierre automático de mes: la cuota mensual es solo una meta, ya NO quita vidas.
+   Al cambiar de mes solo se pone a 0 el XP del mes. */
+function rollMonths(){if(S.month>=ym())return;
+ for(const k of["vero","diego"])S.p[k].monthXP=0;
+ S.month=ym();save(["vero","diego"])}
+
+/* ===== Vidas =====
+   loseLife: quita 1 vida (lo usará la carta semanal). Al llegar a 0 se aplica wipeOut. */
+function loseLife(k){const p=S.p[k];p.hearts=Math.max(0,p.hearts-1);if(p.hearts<=0)wipeOut(k);save([k])}
+/* Sin vidas: vuelve al nivel 1 con 0 XP y 3 vidas nuevas, y queda el castigo pendiente.
+   Las misiones completadas y los recursos se conservan como historial. */
+function wipeOut(k){const p=S.p[k];logChange(k,"reinicio",lvl(p),1);p.xp=0;p.monthXP=0;p.hearts=3;p.pen=Date.now()}
 
 function toggle(id,xp,rk){const k=me();if(!k)return;
   if(rk=="dinero"&&moneyLocked(k)){toast("Misión de dinero bloqueada hasta tu mes de salario.",1);render();return}
@@ -269,22 +276,43 @@ function openTl(id){const x=S.tl[id];if(!x||x.o!=me())return;const m=$("mm");
  m.style.display="flex"}
 function tlSave(id){const x=S.tl[id];if(!x||x.o!=me())return;const d=$("te_d").value,t=$("te_x").value.trim();if(!d||!t){toast("Falta el mes o el texto.",1);return}
  x.d=d;x.x=t;x.e=$("te_e").value;x.t=Date.now();closeMission();save();render();toast("Hito actualizado ✔")}
-function vCfg(){return cover("home","Panel de configuración","Ajusta XP, vidas, cuotas y castigos sin tocar código")+
- `<div class="grid">${["vero","diego"].map(k=>{const p=S.p[k];return `<div class="card"><h3>${k=="vero"?"Vero":"Diego"}</h3>
- <label>XP total</label><input type="number" id="${k}_xp" value="${p.xp}">
- <label>XP del mes</label><input type="number" id="${k}_mx" value="${p.monthXP}">
- <label>Cuota mensual de XP</label><input type="number" id="${k}_q" value="${p.quota}">
- <label>Vidas (0–3)</label><input type="number" id="${k}_h" min="0" max="3" value="${p.hearts}">
- <label>Meses fallados</label><input type="number" id="${k}_m" value="${p.missed}">
-  <label>💰 Mes en que registra salario (desbloquea Economía y sus misiones de dinero)</label><input type="month" id="${k}_sal" value="${esc(p.salaryFrom||"")}">
-  <label>💵 Sueldo mensual ($)</label><input type="number" id="${k}_sal2" min="0" value="${p.salary||0}">
- <label>Castigo acordado</label><textarea id="${k}_pu">${esc(S.punish[k])}</textarea></div>`}).join("")}</div>
- <div class="row" style="margin-top:14px"><button class="b" onclick="saveCfg()">Guardar ajustes</button><button class="b s" onclick="exportJ()">Exportar JSON</button><label class="b s" style="margin:0;cursor:pointer">Importar JSON<input type="file" accept=".json" hidden onchange="importJ(this)"></label></div><div id="msg" class="sm mut" style="margin-top:8px"></div>`}
-function saveCfg(){for(const k of["vero","diego"]){const p=S.p[k],g=s=>parseInt($(k+"_"+s).value)||0;
- p.xp=g("xp");p.monthXP=g("mx");p.quota=g("q");p.hearts=Math.min(3,Math.max(0,g("h")));p.missed=g("m");p.salaryFrom=$(k+"_sal").value||"";p.salary=Math.max(0,parseFloat($(k+"_sal2").value)||0);S.punish[k]=$(k+"_pu").value}
- S.punt=Date.now();save(["vero","diego"]);$("msg")&&($("msg").textContent="Guardado.");render()}
+/* ===== Ajustes =====
+   Cada jugador solo edita sus propios valores. Antes de guardar se pide confirmación,
+   y cada cambio queda en el historial (S.lg), que ven los dos. */
+const CFG_F=[["xp","XP total","n"],["mx","XP del mes","n"],["q","Cuota mensual de XP","n"],["h","Vidas","n"],["sal","Mes de salario","t"],["sal2","Sueldo mensual ($)","n"],["pu","Castigo acordado","t"]];
+const cfgNow=k=>{const p=S.p[k];return{xp:p.xp,mx:p.monthXP,q:p.quota,h:p.hearts,sal:p.salaryFrom||"",sal2:p.salary||0,pu:S.punish[k]||""}};
+const CFG_LBL=Object.fromEntries([...CFG_F.map(f=>[f[0],f[1]]),["reinicio","Nivel (sin vidas)"]]);
+function logChange(k,f,a,b){const t=Date.now(),id="lg"+t.toString(36)+Math.random().toString(36).slice(2,5);S.lg[id]={id,k,f,a,b,t}}
+function lgTxt(x){const v=s=>s===""?"vacío":esc(String(s));return x.f=="pu"?`${NM[x.k]} cambió su castigo acordado`:x.f=="reinicio"?`${NM[x.k]} se quedó sin vidas y pasó del Nivel ${x.a} al Nivel 1`:`${NM[x.k]} cambió ${CFG_LBL[x.f]||x.f} de ${v(x.a)} a ${v(x.b)}`}
+const fecha=t=>{const d=new Date(t);return d.getDate()+" "+MESES[d.getMonth()].slice(0,3).toLowerCase()+" "+d.getFullYear()+" · "+d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")};
+function cfgCard(k){const p=S.p[k],mine=k==me(),v=cfgNow(k),dis=mine?"":"disabled";
+ return `<div class="card ${mine?"me":""}"><h3>${NM[k]}${mine?" (tú)":" · solo lectura"}</h3>
+ <label>XP total</label><input type="number" id="${k}_xp" min="0" value="${v.xp}" ${dis}>
+ <label>XP del mes</label><input type="number" id="${k}_mx" min="0" value="${v.mx}" ${dis}>
+ <label>Cuota mensual de XP (solo es una meta, no quita vidas)</label><input type="number" id="${k}_q" min="1" value="${v.q}" ${dis}>
+ <label>Vidas (0–3). Con 0 vuelves al Nivel 1 y toca el castigo.</label><input type="number" id="${k}_h" min="0" max="3" value="${v.h}" ${dis}>
+ <label>💰 Mes en que registra salario (desbloquea Economía y sus misiones de dinero)</label><input type="month" id="${k}_sal" value="${esc(v.sal)}" ${dis}>
+ <label>💵 Sueldo mensual ($)</label><input type="number" id="${k}_sal2" min="0" value="${v.sal2}" ${dis}>
+ <label>Castigo acordado</label><textarea id="${k}_pu" ${dis}>${esc(v.pu)}</textarea></div>`}
+function vCfg(){const lg=Object.values(S.lg).sort((a,b)=>b.t-a.t);
+ return cover("home","Panel de configuración","Corrige tus valores. Tu pareja ve cada cambio en el historial")+
+ `<div class="grid">${["vero","diego"].map(cfgCard).join("")}</div>
+ <div class="row" style="margin-top:14px"><button class="b" onclick="saveCfg()">Guardar mis ajustes</button><button class="b s" onclick="exportJ()">Exportar JSON</button><label class="b s" style="margin:0;cursor:pointer">Importar JSON<input type="file" accept=".json" hidden onchange="importJ(this)"></label></div><div id="msg" class="sm mut" style="margin-top:8px"></div>
+ <div class="card" style="margin-top:14px"><h3>📜 Historial de cambios manuales</h3>${lg.length?lg.slice(0,30).map(x=>`<div class="pcm2"><span>${lgTxt(x)}</span><span class="mut sm">${fecha(x.t)}</span></div>`).join(""):'<div class="sm mut">Todavía no hay cambios manuales.</div>'}</div>`}
+function saveCfg(){const k=me();if(!k)return;const old=cfgNow(k),nw={};
+ for(const[f,,ty]of CFG_F){const e=$(k+"_"+f);nw[f]=ty=="n"?Math.max(0,f=="sal2"?parseFloat(e.value)||0:parseInt(e.value)||0):e.value.trim()}
+ nw.h=Math.min(3,nw.h);nw.q=Math.max(1,nw.q);
+ const ch=CFG_F.map(f=>f[0]).filter(f=>String(nw[f])!==String(old[f]));
+ if(!ch.length){toast("No hay cambios que guardar.");return}
+ const lines=ch.map(f=>f=="pu"?"· Castigo acordado":`· ${CFG_LBL[f]}: ${old[f]===""?"vacío":old[f]} → ${nw[f]===""?"vacío":nw[f]}`).join("\n");
+ if(!confirm("¿Seguro que quieres hacer estos cambios?\n\n"+lines+"\n\n"+NM[other(k)]+" los verá en el historial."))return;
+ const p=S.p[k];ch.forEach(f=>logChange(k,f,old[f],nw[f]));
+ p.xp=nw.xp;p.monthXP=nw.mx;p.quota=nw.q;p.hearts=nw.h;p.salaryFrom=nw.sal;p.salary=nw.sal2;
+ if(ch.includes("pu")){S.punish[k]=nw.pu;S.punt=Date.now()}
+ if(p.hearts<=0)wipeOut(k);
+ save([k]);render();toast("Ajustes guardados ✔")}
 function exportJ(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:"application/json"}));a.download="state.json";a.click()}
-function importJ(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const s=JSON.parse(t);if(!s.p)throw 0;const r=S.role;S=s;S.role=r;S.tt={};S.pt={};S.cm=S.cm||{};S.ov=S.ov||{};S.sg=S.sg||{};S.tl=S.tl||{};seedProj();const n=Date.now();for(const id in(s.tasks||{}))S.tt[id]=n;S.punt=n;save(["vero","diego"]);render()}catch(e){alert("El archivo no es un estado válido de Life Quest.")}})}
+function importJ(i){const f=i.files[0];if(!f)return;f.text().then(t=>{try{const s=JSON.parse(t);if(!s.p)throw 0;const r=S.role;S=s;S.role=r;S.tt={};S.pt={};S.cm=S.cm||{};S.ov=S.ov||{};S.sg=S.sg||{};S.tl=S.tl||{};S.lg=S.lg||{};seedProj();const n=Date.now();for(const id in(s.tasks||{}))S.tt[id]=n;S.punt=n;save(["vero","diego"]);render()}catch(e){alert("El archivo no es un estado válido de Life Quest.")}})}
 
 /* ===== Sugerencias entre Vero y Diego =====
    Solicitada -> En revisión / equivalencia -> Aprobada (se convierten en misiones normales de S.cm) */
@@ -375,9 +403,9 @@ function render(){
  $("nav").innerHTML=TABS.map(([k,l,u],i)=>{const lk=u&&!UNLOCKS[u].cond(),fr=u&&JUST.includes(u);return `<button class="${tab==k?"on ":""}${lk?"locked ":""}${k=="fut"?"gap ":""}${fr?"just":""}" onclick="tab='${k}';render()" ${lk?'title="Bloqueado"':""}>${l}${k=="sug"&&me()&&sgPending(me())?' <span class="bdg">'+sgPending(me())+"</span>":""}${u?(lk?' <span class="lk">🔒</span>':fr?' <span class="lk">🔓</span>':""):""}</button>`}).join("");
  const V={dash:vDash,camp:vCamp,sug:vSug,fut:vFut,eco:vEco,time:vTime,cfg:vCfg,hogar:vHogar};
  $("app").innerHTML=V[tab]();
- const dead=["vero","diego"].find(k=>S.p[k].hearts<=0||S.p[k].missed>=3);
+ const dead=["vero","diego"].find(k=>S.p[k].pen);
  const o=$("over");
- if(dead){o.style.display="flex";o.firstElementChild.innerHTML=`<h1 style="color:var(--bad)">Pantalla de castigo</h1><p>${dead=="vero"?"Vero":"Diego"} se quedó sin vidas o acumuló 3 meses sin cumplir la cuota.</p><div class="card"><b>Castigo acordado</b><p>${esc(S.punish[dead])}</p></div><p class="mut sm">Cuando se cumpla, se restauran 3 corazones y se reinicia el contador.</p><button class="b" onclick="clearPunish('${dead}')">Castigo cumplido</button>`}else o.style.display="none";
+ if(dead){o.style.display="flex";o.firstElementChild.innerHTML=`<h1 style="color:var(--bad)">Pantalla de castigo</h1><p>${NM[dead]} se quedó sin vidas. Vuelve al <b>Nivel 1</b> con 0 XP y 3 vidas nuevas.</p><div class="card"><b>Castigo acordado</b><p>${esc(S.punish[dead])}</p></div><p class="mut sm">Las misiones completadas y los recursos se conservan. Cuando se cumpla el castigo, pulsa el botón para seguir jugando.</p><button class="b" onclick="clearPunish('${dead}')">Castigo cumplido</button>`}else o.style.display="none";
  if(JUST.length)toast("🔓 ¡Desbloqueado: "+JUST.map(id=>UNLOCKS[id].name).join(", ")+"!");
  window.scrollTo(0,0)}
 
@@ -452,7 +480,7 @@ function vHogar(){const k=me()||"vero",p=S.p[k],c=hgCalc(),ls=hgList(),pe=ls.fil
  <div class="card hg-ideas"><div class="kick2">💡 IDEAS DE TAREAS DE HOGAR</div><div class="sm mut">Toca una idea para convertirla en tarea (se asigna según «¿Quién?»).</div>${HG_IDEAS.map((x,i)=>`<button class="hg-idea" onclick="hgIdea(${i})"><span>${x[0]} ${x[1]}</span><b>➕</b></button>`).join("")}</div>
  </div><div class="hg-stage">${dateHud()}<div class="hg-scene"><img class="hg-img" src="${HG_KIT}" alt="Cocina pixel art con ventana a las montañas de Caracas">${hgScene(k,HG_KIT_P)}</div></div>
  <div><div class="card hg-red"><div class="kick2">🧹 LIMPIEZA SEMANAL${c.bags?" · 🗑️ ×"+c.bags:""}</div><div class="hg-pts">${c.pts} / ${c.goal} puntos</div>${hgBar(c)}<div class="hg-msg">${hgMsg(c)}</div></div></div></div>`}
-function clearPunish(k){S.p[k].hearts=3;S.p[k].missed=0;save([k]);render()}
+function clearPunish(k){S.p[k].pen=0;save([k]);render()}
 function toast(m,bad){const t=$("toast");t.textContent=m;t.style.borderColor=bad?"var(--bad)":"var(--ok)";t.style.display="block";clearTimeout(window._tt);window._tt=setTimeout(()=>t.style.display="none",4500)}
 /* Botón "💾 Guardar": guarda en el dispositivo y, si hay sala conectada, sincroniza. */
 async function saveSend(){save();if(!dbu()){toast("Guardado en este dispositivo. Para compartirlo con tu pareja, conecta la sala en ☁️ Sincronización.");return}
@@ -494,6 +522,7 @@ function mergeRemote(r){let ch=false;if(!r||typeof r!="object")return false;cons
  const rk=r.tasks||{},rt2=r.tt||{};for(const id in rt2){if(rt2[id]>(S.tt[id]||0)){S.tasks[id]=!!rk[id];S.tt[id]=rt2[id];ch=true}}
  if((r.punt||0)>S.punt&&r.punish){S.punish=Object.assign(S.punish,r.punish);S.punt=r.punt;ch=true}
  const rc=r.cm||{};for(const id in rc){const a=rc[id];if(a&&(!S.cm[id]||(a.t||0)>(S.cm[id].t||0))){S.cm[id]=a;ch=true}}
+ const rlg=r.lg||{};for(const id in rlg){if(rlg[id]&&!S.lg[id]){S.lg[id]=rlg[id];ch=true}}
  const rtl=r.tl||{};for(const id in rtl){const a=rtl[id];if(a&&(!S.tl[id]||(a.t||0)>(S.tl[id].t||0))){S.tl[id]=a;ch=true}}
  const rsg=r.sg||{};for(const id in rsg){const a=rsg[id];if(a&&(!S.sg[id]||(a.t||0)>(S.sg[id].t||0))){S.sg[id]=a;ch=true}}
  const rh=r.hg||{};for(const id in rh){const a=rh[id];if(a&&(!HG()[id]||(a.t||0)>(HG()[id].t||0))){S.hg[id]=a;ch=true}}
@@ -510,6 +539,7 @@ async function syncNow(manual){const u=dbu();if(!u)return;if(syBusy){if(manual)s
    for(const id in S.ov)b["ov/"+id]=S.ov[id];
    for(const id in S.sg)b["sg/"+id]=S.sg[id];
    for(const id in S.tl)b["tl/"+id]=S.tl[id];
+   for(const id in S.lg)b["lg/"+id]=S.lg[id];
   for(const id in HG())b["hg/"+id]=S.hg[id];b.hgs=S.hgs;
   b.punish=S.punish;b.punt=S.punt;b.month=S.month;
   const w=await fetch(u,{method:"PATCH",body:JSON.stringify(b)});if(!w.ok)throw new Error("HTTP "+w.status);

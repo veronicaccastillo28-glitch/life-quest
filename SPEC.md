@@ -153,7 +153,7 @@ Lista de lo que hay que modificar en `Life Quest.html` para llegar a la v1.
 - [x] Mover el contenido editable a `data.js`.
 
 **Nuevo**
-- [ ] Confirmación e historial de cambios manuales en Ajustes (sección 4).
+- [x] Confirmación e historial de cambios manuales en Ajustes (sección 4).
 - [ ] Pestaña ✅ Hábitos con la carta semanal (sección 6).
 - [ ] Canción de la semana con reproductor y botón de Spotify (sección 6).
 - [ ] Reto semanal para recuperar vidas (sección 7).
@@ -162,10 +162,10 @@ Lista de lo que hay que modificar en `Life Quest.html` para llegar a la v1.
 - [ ] Publicación en GitHub Pages como `index.html` (sección 9).
 
 **Cambia**
-- [ ] Las vidas se pierden solo por la carta semanal. La cuota mensual deja de quitar vidas.
+- [ ] Las vidas se pierden solo por la carta semanal. (Hecho: la cuota mensual ya no quita vidas. Falta la carta, en la fase 3.)
 - [x] Se quitan las 7 etapas del PUDO (Levels 1 a 7) y sus tareas.
 - [x] En la computadora de la oficina, "Current Quest" pasa a mostrar tu próxima misión pendiente, y "Current Level" tu nivel de personaje.
-- [ ] Al llegar a 0 vidas: volver al nivel 1 y aplicar el castigo.
+- [x] Al llegar a 0 vidas: volver al nivel 1 y aplicar el castigo.
 - [x] Proyecto PUDO: bloqueado hasta 2029, sin etapas ni tareas.
 - [x] Empresa de papá: quitar el bloqueo de 2027-01 para que esté activa desde ya.
 - [x] Empezar de cero: Vero y Diego arrancan en nivel 1, con 0 XP, 3 vidas, recursos en 0 y ninguna tarea completada. No se importan datos de la versión anterior.
@@ -417,7 +417,7 @@ Como al llegar a 0 vidas se vuelve al nivel 1, perder todo también devuelve la 
 - [ ] La carta se puede enviar desde el domingo hasta el lunes a las 23:59, y no se puede corregir después.
 - [ ] Diego no ve "Lo que hice bien" ni "Qué puedo mejorar" de Vero, pero sí su checklist y su canción.
 - [ ] Si se pasa el plazo sin enviar la carta, todos los hábitos cuentan como ❌.
-- [ ] Al llegar a 0 vidas el jugador vuelve al nivel 1 con 0 XP y 3 vidas.
+- [x] Al llegar a 0 vidas el jugador vuelve al nivel 1 con 0 XP y 3 vidas.
 - [ ] Con un congelador guardado, cerrar la semana sin cumplir un hábito no resta vida y gasta un congelador.
 - [ ] La ruleta solo se puede girar una vez cada 48 horas y no se puede girar con 3 congeladores guardados.
 - [ ] La probabilidad del congelador es 5% + 2% por nivel, con tope de 85%.
@@ -426,9 +426,9 @@ Como al llegar a 0 vidas se vuelve al nivel 1, perder todo también devuelve la 
 - [ ] Con menos de 3 vidas se puede activar un reto semanal. Completarlo en 7 días da +1 vida, sin pasar de 3.
 - [ ] El reto lo elige la app a partir de un hábito marcado ❌ o 🟡 en la última carta, y se puede cambiar una vez.
 - [ ] El reto solo se completa cuando la pareja lo confirma.
-- [ ] No completar la cuota mensual no quita vidas.
-- [ ] Cambiar XP o vidas en Ajustes pide confirmación y aparece en el historial para los dos.
-- [ ] El castigo acordado solo aparece al llegar a 0 vidas.
+- [x] No completar la cuota mensual no quita vidas.
+- [x] Cambiar XP o vidas en Ajustes pide confirmación y aparece en el historial para los dos.
+- [x] El castigo acordado solo aparece al llegar a 0 vidas.
 - [ ] La tarjeta de la canción muestra el reproductor de Spotify y el botón "Escuchar en Spotify".
 - [ ] La burbuja 🎁 se arrastra con el dedo y el ratón, y mantiene su posición al recargar.
 - [ ] Diego no puede llenar la carta de Vero.
