@@ -1,4 +1,4 @@
-# Life Quest · Vero & Diego
+# Life Quest · 
 
 Juego de hábitos para dos: XP, niveles, vidas, carta semanal, reto semanal y ruleta de congeladores.
 
