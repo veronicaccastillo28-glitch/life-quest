@@ -220,15 +220,15 @@ const moneyLocked=k=>{const p=S.p[k];return!(p&&p.salaryFrom&&ym()>=p.salaryFrom
 function salaryNote(k){const f=S.p[k].salaryFrom;return f?`Se desbloquea en ${f}, el mes en que ${NM[k]} registra salario.`:`Se desbloquea cuando ${NM[k]} registre salario: define ese mes en Ajustes.`}
 function catBox(c,html,lk,k){return `<div class="card box"><div class="row" style="justify-content:space-between"><h3>${RES[c]}</h3>${lk?'<span class="st off">🔒 Bloqueada</span>':""}</div>${lk?`<div class="sm mut" style="margin-bottom:6px">${salaryNote(k)}</div>`:""}${html}</div>`}
 function sideHTML(lk){return SIDE.map(x=>{const v=S.p.vero.side[x.id];return `<div class="mis"><h3 style="margin:0">${x.t}</h3><div class="sm mut">Meta $${x.goal} antes de ${x.by}</div><div class="bar g"><i style="width:${Math.min(100,v/x.goal*100)}%"></i></div><div class="row"><b>$${v}</b><input type="number" id="sd_${x.id}" placeholder="Monto" style="width:110px" ${lk?"disabled":""}><button class="b s" ${lk?"disabled":""} onclick="addSide('${x.id}')">Sumar</button></div></div>`}).join("")}
-function campSection(quest,owner,k,side){const lk=moneyLocked(k),by={};Object.keys(RES).forEach(c=>by[c]="");
+function campSection(quest,owner,k,side,locked){const lk=moneyLocked(k),by={};Object.keys(RES).forEach(c=>by[c]="");
   quest.tasks.map(tkO).filter(Boolean).forEach(t=>{by[t[4]]+=qRow(t,lk&&t[4]=="dinero")});
   if(side)by.dinero=sideHTML(lk)+by.dinero;
   myMissions(owner).forEach(m=>{const c=by[m.res]!==undefined?m.res:"experiencia";by[c]+=cmCard(m,lk&&c=="dinero")});
-  return `<div class="card" style="margin-bottom:14px"><h3>${quest.t}</h3><div class="mut sm">${quest.d}</div></div><div class="grid" style="margin-bottom:14px;align-items:start">${Object.keys(RES).filter(c=>by[c]).map(c=>catBox(c,by[c],lk&&c=="dinero",k)).join("")}</div>`}
-function vCamp(){const k=me()||"vero",q=id=>QUESTS.find(x=>x.id==id);
+  return `<div class="card" style="margin-bottom:14px"><h3>${quest.t}</h3><div class="mut sm">${quest.d}</div></div><div class="grid" style="margin-bottom:14px;align-items:start">${Object.keys(RES).filter(c=>by[c]).map(c=>{if(!(lk&&c=="dinero"))return catBox(c,by[c],false,k);locked.push(`<div><div class="sm mut">${quest.t}</div>${catBox(c,by[c],true,k)}</div>`);return""}).join("")}</div>`}
+function vCamp(){const k=me()||"vero",q=id=>QUESTS.find(x=>x.id==id),locked=[];
  return cover("car","Misiones de "+NM[k],"Tus misiones personales y la campaña compartida")+
  `<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Mis misiones · ${NM[k]}</h2><button class="b" onclick="openMission()">➕ Nueva misión</button></div>`+
- campSection(q(k),k,k,k=="vero")+`<h2>Misión compartida</h2>`+campSection(q("caracas"),"A",k,false)}
+ campSection(q(k),k,k,k=="vero",locked)+`<h2>Misión compartida</h2>`+campSection(q("caracas"),"A",k,false,locked)+(locked.length?`<h2>🔒 Bloqueadas</h2><div class="grid" style="align-items:start">${locked.join("")}</div>`:"")}
 function addSide(id){if(moneyLocked("vero")){toast("Bloqueada hasta tu mes de salario.",1);return}const v=parseFloat($("sd_"+id).value);if(!v)return;S.p.vero.side[id]=Math.max(0,S.p.vero.side[id]+v);save(["vero"]);render()}
 const famMissions=()=>Object.values(S.cm).filter(m=>!m.del&&m.proj=="fam"&&m.steps).sort((a,b)=>(a.c||0)-(b.c||0));
 const hz=(c,t,sub)=>`<div class="hz ${c}"><h2>${t}</h2><div class="sm">${sub}</div></div>`;
